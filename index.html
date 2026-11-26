@@ -104,6 +104,16 @@ table.v td.n,table.v th.n{text-align:right}
  <div class="row" style="justify-content:flex-end"><button class="btn sec" id="pinCancel">Cancel</button><button class="btn" id="pinOk">Confirm</button></div>
 </div></div>
 
+<div class="modal" id="setupModal"><div class="box">
+ <h3 style="margin-top:0">Setup – change shop password</h3>
+ <div class="row"><label style="width:100%">Branch<br><select id="sShop" style="width:100%"></select></label></div>
+ <div class="row"><label style="width:100%">New password<br><input type="password" id="sNew" style="width:100%" autocomplete="off"></label></div>
+ <div class="row"><label class="muted"><input type="checkbox" id="sShow"> Show password</label></div>
+ <div class="row"><label style="width:100%">Admin password<br><input type="password" id="sAdmin" style="width:100%" inputmode="numeric" autocomplete="off"></label></div>
+ <div class="err" id="sErr"></div>
+ <div class="row" style="justify-content:flex-end"><button class="btn sec" id="sCancel">Cancel</button><button class="btn" id="sSave">Change password</button></div>
+</div></div>
+
 <div class="modal" id="viewModal"><div class="box wide">
  <div id="viewBody"></div>
  <div class="row" style="justify-content:flex-end"><button class="btn sec" id="vClose">Close</button><button class="btn" id="vPrint">Print</button></div>
@@ -138,12 +148,33 @@ function kgText(q,u){return u==='GM'?fnum(q/1000)+' Kg':''}
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2500)}
 
 /* ---------- password ---------- */
-let pinCb=null;
-function askPin(msg,cb){pinCb=cb;$('pinMsg').textContent=msg;$('pinIn').value='';$('pinErr').textContent='';$('pinModal').classList.add('on');setTimeout(()=>$('pinIn').focus(),50)}
-function pinSubmit(){if($('pinIn').value===PIN){$('pinModal').classList.remove('on');const f=pinCb;pinCb=null;f&&f()}else{$('pinErr').textContent='Wrong password.';$('pinIn').value='';$('pinIn').focus()}}
+let pinCb=null,pinCheck=null;
+function askPin(msg,cb,check){pinCb=cb;pinCheck=check||(v=>v===PIN);$('pinMsg').textContent=msg;$('pinIn').value='';$('pinErr').textContent='';$('pinModal').classList.add('on');setTimeout(()=>$('pinIn').focus(),50)}
+function pinSubmit(){if(pinCheck($('pinIn').value)){$('pinModal').classList.remove('on');const f=pinCb;pinCb=null;f&&f()}else{$('pinErr').textContent='Wrong password.';$('pinIn').value='';$('pinIn').focus()}}
 $('pinOk').onclick=pinSubmit;
 $('pinIn').onkeydown=e=>{if(e.key==='Enter')pinSubmit()};
 $('pinCancel').onclick=()=>{$('pinModal').classList.remove('on');pinCb=null};
+
+/* ---------- shop passwords ---------- */
+const PWK='closingEntry.pw.v1',DEFAULT_PW='1515';
+function hp(s){let h=5381;for(const c of String(s))h=((h<<5)+h+c.charCodeAt(0))>>>0;return 'h'+h}
+function pwMap(){try{return JSON.parse(localStorage.getItem(PWK))||{}}catch(e){return {}}}
+function pwOk(shop,v){const m=pwMap();return hp(v)===(m[shop]||hp(DEFAULT_PW))}
+function openSetup(){
+ $('sShop').innerHTML=DATA.shops.map(s=>'<option>'+esc(s.name)+'</option>').join('');
+ $('sNew').value='';$('sAdmin').value='';$('sErr').textContent='';$('sShow').checked=false;$('sNew').type='password';
+ $('setupModal').classList.add('on');
+}
+$('sShow').onchange=e=>{$('sNew').type=e.target.checked?'text':'password'};
+$('sCancel').onclick=()=>$('setupModal').classList.remove('on');
+$('sSave').onclick=()=>{
+ const shop=$('sShop').value,np=$('sNew').value,ad=$('sAdmin').value;
+ if(!np.trim()){$('sErr').textContent='Enter the new password.';return}
+ if(ad!==PIN){$('sErr').textContent='Wrong admin password.';$('sAdmin').value='';return}
+ const m=pwMap();m[shop]=hp(np);
+ try{localStorage.setItem(PWK,JSON.stringify(m))}catch(e){$('sErr').textContent='Could not save in this browser.';return}
+ $('setupModal').classList.remove('on');toast('Password changed for '+shop);
+};
 
 /* ---------- navigation ---------- */
 let view='index',cur=null,sf={date:'',shop:'',q:''},viewRec=null;
@@ -154,16 +185,17 @@ $('tIndex').onclick=()=>go('index');$('tSaved').onclick=()=>go('saved');
 /* ---------- index ---------- */
 function renderIndex(){
  const rec=loadRec(),t=todayStr();
- let h='<div class="muted" style="margin-bottom:10px">Tap a shop to enter its closing stock. Saved closings are on the "Saved Closings" tab.</div><div class="grid">';
+ let h='<div class="row"><div class="muted" style="flex:1">Tap a shop and enter its password to start the closing. Saved closings are on the "Saved Closings" tab.</div><button class="btn sec sm" id="bSetup">⚙ Setup (change shop password)</button></div><div class="grid">';
  DATA.shops.forEach((s,i)=>{
   const mine=Object.values(rec).filter(r=>r.shop===s.name).sort((a,b)=>b.date.localeCompare(a.date));
   const td=rec[s.name+'|'+t];
-  h+='<div class="card" data-i="'+i+'"><h3>'+esc(s.name)+'</h3><div class="muted">'+s.items.length+' items</div>'+
+  h+='<div class="card" data-i="'+i+'"><h3>🔒 '+esc(s.name)+'</h3><div class="muted">'+s.items.length+' items</div>'+
    (td?'<div class="ok">✓ Today saved ('+td.items.length+' items)</div>':'<div class="no">Not saved today</div>')+
    '<div class="muted">'+(mine[0]?'Last closing: '+fdate(mine[0].date):'No closing saved yet')+'</div></div>';
  });
  $('app').innerHTML=h+'</div>';
- document.querySelectorAll('.card').forEach(c=>c.onclick=()=>openEntry(+c.dataset.i));
+ document.querySelectorAll('.card').forEach(c=>c.onclick=()=>{const i=+c.dataset.i,s=DATA.shops[i];askPin('Enter the password for '+s.name+'.',()=>openEntry(i),v=>pwOk(s.name,v))});
+ $('bSetup').onclick=openSetup;
 }
 
 /* ---------- entry ---------- */
