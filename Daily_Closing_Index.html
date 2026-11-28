@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Closing Stock Entry</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#f3f4f6;color:#111827}
+header{background:#1f2937;color:#fff;position:sticky;top:0;z-index:20}
+.bar{display:flex;align-items:center;gap:8px;padding:10px 14px;flex-wrap:wrap}
+.bar h1{font-size:17px;margin:0;margin-right:auto}
+.tab{background:transparent;border:1px solid #4b5563;color:#e5e7eb;padding:8px 14px;border-radius:8px;cursor:pointer;font-size:14px}
+.tab.on{background:#0f766e;border-color:#0f766e;color:#fff}
+main{max-width:1000px;margin:0 auto;padding:8px 14px 70px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.card{background:#fff;border-radius:12px;padding:16px;border:1px solid #e5e7eb;cursor:pointer}
+.card:hover{border-color:#0f766e;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.card h3{margin:0 0 6px;font-size:18px}
+.muted{color:#6b7280;font-size:13px}
+.ok{color:#047857;font-weight:600;font-size:13px}.no{color:#b45309;font-weight:600;font-size:13px}
+.btn{background:#0f766e;color:#fff;border:0;padding:10px 16px;border-radius:8px;font-size:15px;cursor:pointer}
+.btn.sec{background:#e5e7eb;color:#111827}.btn.red{background:#b91c1c}.btn.sm{padding:6px 10px;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+input,select{font-size:15px;padding:9px 10px;border:1px solid #d1d5db;border-radius:8px;background:#fff}
+.cat{background:#e0f2f1;color:#134e4a;font-weight:700;padding:8px 12px;border-radius:8px;margin:14px 0 6px;font-size:14px}
+.item{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;margin-bottom:5px}
+.item .nm{flex:1;font-size:15px}.item .un{width:56px;text-align:center;font-size:12px;background:#f3f4f6;border-radius:6px;padding:3px 0;color:#374151}
+.item input{width:120px;text-align:right}.item .kg{width:80px;font-size:12px;color:#6b7280}
+.item .pv{width:90px;font-size:11px;color:#9ca3af;text-align:right}
+.item.done{border-color:#34d399;background:#f0fdf4}
+.foot{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #d1d5db;padding:10px 14px;display:flex;gap:10px;align-items:center;justify-content:center;z-index:15}
+.cols{column-width:300px;column-gap:12px}
+.cols .catbox{break-inside:avoid;margin-bottom:6px}
+.cols .catbox.big{break-inside:auto}
+.cols .item{break-inside:avoid}
+.cols .cat{break-after:avoid}
+.cols.lst .catbox.big{break-inside:auto}
+h3.sec{margin:18px 0 8px;font-size:15px;color:#134e4a}
+.cols .cat{margin:0 0 3px;padding:3px 10px;font-size:12.5px}
+.cols .item{padding:1px 8px;margin-bottom:2px;gap:6px;border-radius:6px}
+.cols .item .nm{font-size:13px;line-height:1.2}
+.cols .item input{width:72px;padding:2px 6px;font-size:14px}
+.cols .item .pv{width:auto;font-size:10px}
+.cols .item .rm{padding:2px 6px}
+.cat.cf{display:flex;align-items:center;gap:6px}.cat.cf .t{flex:1}.cat.cf .h{width:72px;text-align:center;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.3px}
+.cols.lst .cat.cf .h{width:120px;font-size:12px}.cols.lst .cat.cf{padding-right:12px}
+.item .nm .rm{margin-left:6px;padding:0 6px;font-size:11px}
+.top{margin:4px 0}.vt{display:inline-flex;gap:4px}
+.cols.lst{column-width:auto;columns:1}
+.cols.lst .catbox{margin-bottom:0}
+.cols.lst .cat{margin:14px 0 6px;padding:8px 12px;font-size:14px}
+.cols.lst .item{padding:8px 12px;margin-bottom:5px;border-radius:8px}
+.cols.lst .item .nm{font-size:15px}
+.cols.lst .item input{width:120px;padding:9px 10px;font-size:15px}
+.cols.lst .item .pv{width:90px;font-size:11px}.cols{margin-top:6px}
+.addbox{background:#fff;border:1px dashed #0f766e;border-radius:10px;padding:10px 12px;margin:10px 0}
+.ares{padding:8px 6px;border-bottom:1px solid #f3f4f6;cursor:pointer;font-size:14px}.ares:hover{background:#e0f2f1}
+#aRes{max-height:240px;overflow:auto}
+.dg{background:#fff;border-radius:12px;border:1px solid #e5e7eb;margin-bottom:14px;overflow:hidden}
+.dg h4{margin:0;padding:10px 14px;background:#f9fafb;border-bottom:1px solid #e5e7eb}
+.rec{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #f3f4f6;flex-wrap:wrap}
+.rec:last-child{border:0}.rec .t{flex:1;min-width:160px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:50;padding:14px}
+.modal.on{display:flex}
+.box{background:#fff;border-radius:12px;padding:18px;width:100%;max-width:420px;max-height:90vh;overflow:auto}
+.box.wide{max-width:800px}
+.err{color:#b91c1c;font-size:13px;min-height:18px}
+.toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#065f46;color:#fff;padding:10px 18px;border-radius:8px;z-index:60;display:none}
+.banner{background:#fef3c7;border:1px solid #f59e0b;padding:8px 12px;border-radius:8px;margin:8px 0;font-size:14px}
+table.v{width:100%;border-collapse:collapse;font-size:13px}table.v td,table.v th{border-bottom:1px solid #e5e7eb;padding:4px 6px;text-align:left}
+table.v td.n,table.v th.n{text-align:right}
+#printArea{display:none}
+@media print{
+ body{background:#fff}
+ body>*:not(#printArea){display:none!important}
+ #printArea{display:block!important;font-family:Arial,sans-serif;color:#000}
+ @page{size:A4;margin:10mm}
+ #printArea h2{margin:0 0 2px;font-size:18px}
+ #printArea .meta{display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px;border-bottom:2px solid #000;padding-bottom:4px}
+ #printArea table{width:100%;border-collapse:collapse;font-size:11.5px}
+ #printArea th,#printArea td{border:1px solid #444;padding:3px 5px;text-align:left}
+ #printArea th{background:#e5e5e5}
+ #printArea td.n,#printArea th.n{text-align:right}
+ #printArea tr.c td{background:#f0f0f0;font-weight:700}
+ #printArea tr{page-break-inside:avoid}
+ #printArea thead{display:table-header-group}
+ #printArea table.two{table-layout:fixed;font-size:10.5px}
+ #printArea table.two td.gap,#printArea table.two th.gap{border:0;background:#fff}
+ #printArea table.two td.cc{background:#f0f0f0;font-weight:700}
+ #printArea table.two tr.ttl th{border:0;background:#fff;font-size:15px;text-align:left}
+ #printArea table.two tr.shp th{background:#d4d4d4;font-size:12px}
+ #printArea .sig{display:flex;justify-content:space-between;margin-top:30px;font-size:12px}
+ #printArea .sig div{width:30%;border-top:1px solid #000;padding-top:3px;text-align:center}
+}
+</style>
+</head>
+<body>
+<header><div class="bar">
+ <h1>Closing Stock Entry</h1>
+ <button class="tab" id="tIndex">Shops (Index)</button>
+ <button class="tab" id="tSaved">Saved Closings</button>
+</div></header>
+<main id="app"></main>
+<div class="toast" id="toast"></div>
+
+<div class="modal" id="pinModal"><div class="box">
+ <h3 style="margin-top:0">Password required</h3>
+ <div class="muted" id="pinMsg"></div>
+ <div class="row"><input type="password" id="pinIn" placeholder="Password" style="flex:1"></div>
+ <div class="err" id="pinErr"></div>
+ <div class="row" style="justify-content:flex-end"><button class="btn sec" id="pinCancel">Cancel</button><button class="btn" id="pinOk">Confirm</button></div>
+</div></div>
+
+<div class="modal" id="setupModal"><div class="box">
+ <h3 style="margin-top:0">Setup – change shop password</h3>
+ <div class="row"><label style="width:100%">Branch<br><select id="sShop" style="width:100%"></select></label></div>
+ <div class="row"><label style="width:100%">New password<br><input type="password" id="sNew" style="width:100%" autocomplete="off"></label></div>
+ <div class="row"><label class="muted"><input type="checkbox" id="sShow"> Show password</label></div>
+ <div class="row"><label style="width:100%">Admin password<br><input type="password" id="sAdmin" style="width:100%" autocomplete="off"></label></div>
+ <div class="err" id="sErr"></div>
+ <div class="row" style="justify-content:flex-end"><button class="btn sec" id="sCancel">Cancel</button><button class="btn" id="sSave">Change password</button></div>
+</div></div>
+
+<div class="modal" id="viewModal"><div class="box wide">
+ <div id="viewBody"></div>
+ <div class="row" style="justify-content:flex-end"><button class="btn sec" id="vClose">Close</button><button class="btn" id="vPrint">Print</button></div>
+</div></div>
+
+<div class="modal" id="addModal"><div class="box wide">
+ <h3 style="margin-top:0">Add item</h3>
+ <div class="muted" style="margin-bottom:6px">Items you add stay in this shop's list every day. Use ✕ on the closing screen to remove one.</div>
+ <div class="row"><input type="search" id="mQ" placeholder="Search item..." style="flex:1;min-width:160px"><select id="mCat"></select></div>
+ <div id="mList"></div>
+ <div class="row" style="justify-content:space-between"><span class="muted" id="mInfo"></span><button class="btn" id="mDone">Done</button></div>
+</div></div>
+<div id="printArea"></div>
+<input type="file" id="restoreFile" accept=".json" style="display:none">
+
+<script>
+const DATA={"shops":[{"name":"Waffle Bar Walk-In","full":"The Waffle Bar Bahadurabad (Walk-In)","items":[["Base Items","Brownie 1 Bite 1 Pcs","PCS"],["Base Items","Brownie 1 Pcs","PCS"],["Beverages","Tea Bags 30 Pcs Box","PCS"],["Beverages","Water 1 Pcs","PCS"],["Chocolate","Dairy Milk Rs.50 1 Pcs","PCS"],["Chocolate","Ferrero Rocher Chocolate 1 Pcs","PCS"],["Chocolate","Galaxy 1 Pcs","PCS"],["Chocolate","Hersheys 1 Pcs","PCS"],["Chocolate","Kinder Bueno Chocolate 1 Pcs","PCS"],["Chocolate","Kitkat 4 Finger 1 Pcs","PCS"],["Chocolate","M&Ms 24 Pcs 1 Pcs","PCS"],["Chocolate","Mars 1 Pcs","PCS"],["Chocolate","Snickers 1 Pcs","PCS"],["Chocolate","Toblerone 100Gm 1 Pcs","PCS"],["Chocolate","Twix 1 Pcs","PCS"],["CONFECTIONARY","Lotus Bisscoff Biscuits 50 Gm Pkts","PCS"],["CONFECTIONARY","Oreo Crumbs 50 Gm Pkts","PCS"],["Cookies","Choco Chunk Cookie 1 Pcs","PCS"],["Cookies","Dubai Viral Cookie 1 Pcs","PCS"],["Cookies","Ferrero Rocher Cookie 1 Pcs","PCS"],["Cookies","Kinder Bueno Bomb Cookie 1 Pcs","PCS"],["Cookies","Lindt Madness Cookie 1 Pcs","PCS"],["Cookies","Og Chunk Cookie 1 Pcs","PCS"],["Cookies","Og Nutella Bomb Cookie 1 Pcs","PCS"],["Cookies","Snicker Bomb Cookie 1 Pcs","PCS"],["Dairy","Comelle Condense Milk 1 Kg Tin","GM"],["Dairy","Milk Dayfresh 1000 Ml Bottle","ML"],["DESSERTS","Belgian Cake 1 Pcs","PCS"],["DESSERTS","Belgian Tart Cake 1 Pcs","PCS"],["DESSERTS","Blueberry Cheese Cake 1 Pcs","PCS"],["DESSERTS","Cheese Cake 1 Pcs","PCS"],["DESSERTS","Chocolate Cheese Cake 1 Pcs","PCS"],["DESSERTS","Cookie Dough Cheese Cake 1 Pcs","PCS"],["DESSERTS","Plain 3 Milk Cake 1 Pcs","PCS"],["DESSERTS","Puddle Cake 2 Kg Pan","GM"],["DESSERTS","Sebas Cake 1 Pcs","PCS"],["DESSERTS","Strawberry Cheese cake Slice 1 Pcs","PCS"],["DESSERTS","Swiss Roll 1 Pcs","PCS"],["DESSERTS","Tiramisu Cake 1 Pcs","PCS"],["Kunafa","Kunafa Cream 100 Gm Dip","PCS"],["Kunafa","Kunafa Dough 1 Pcs","PCS"],["Packing Material","Glass 12 Oz With Lid 1 Pcs","PCS"],["Packing Material","Glass 16 Oz With Lid 1 Pcs","PCS"],["Packing Material","Hot Cup 8 Oz With Lid 1 Pcs","PCS"],["Packing Material","Waffle Tray 1 Pcs","PCS"],["RAW MATERIAL","Croffle 12 Pcs Pkts","PCS"],["RAW MATERIAL","Rabel Coffee Beans 1 Kg Pkts","GM"],["Toppings","Salmans Chocolate Topping Syrup 623 Ml Bottle","ML"]],"extra":[["Base Items","Falooda Jelly Base 1 Kg","GM"],["Base Items","Faluda Base 1 Kg","GM"],["Base Items","Ice Cream Base 1 Kg","GM"],["Beverages","Tropical Peach Tea Bags 30 Pcs Box","PCS"],["Chocolate","Bounty 1 Pcs","PCS"],["Chocolate","Kitkat 2 Finger 1 Pcs","PCS"],["Chunks","Blueberry Chunks 1 Kg","GM"],["Chunks","Discard - FALUDA VERMICILI","GM"],["Chunks","Faluda (Vermicili) 1 Kg","GM"],["Chunks","Strawberry Chunks 1 Kg","GM"],["CONFECTIONARY","Brown Sugar Tube 5 Gm 1 Pcs","PCS"],["CONFECTIONARY","Choco Lava Biscuits 8 Pcs Box","PCS"],["CONFECTIONARY","Oreo Biscuits 1 Pcs","PCS"],["CONFECTIONARY","Sugar Tube 5 Gm 1 Pcs","PCS"],["Cookies","Choco Bomb Cookie 1 Pcs","PCS"],["Dairy","Gold Label Whip Cream 2 Kg Pkts","GM"],["Dairy","Happy Cow Cheese 1 Pcs","PCS"],["Dairy","Ken Due Whipping Cream 1 Ltr Box","ML"],["Dairy","King Of King Condense Milk 390 Gm Tin","GM"],["Dairy","Olpers Milk 1.5 Ltr 1 Pcs","PCS"],["Dairy","Rabri 1 Kg","GM"],["Dairy","Unsalted Butter 1 Kg","GM"],["DESSERTS","Icecream Cone Empty 1 Pcs","PCS"],["DESSERTS","Lava Cake 1 Pcs","PCS"],["Dry Fruits","Almond 1 Kg","GM"],["Dry Fruits","Coconut Powder 1 Kg","GM"],["Dry Fruits","Kajoo 1 Kg","GM"],["Dry Fruits","Pistachio 1 Kg","GM"],["Flavors","Coconut Puree 1 Kg Bottle","GM"],["Flavors","Coffee Mocha Flavour 1 Kg","GM"],["Flavors","Discard - CHOCOLATE POWDER (New)","GM"],["Flavors","Discard - HAZELNUT POWDER (New)","GM"],["Flavors","Discard - MANGO POWDER (New)","GM"],["Flavors","discard - Mocha Powder 1 Kg","GM"],["Flavors","Discard - PINEAPPLE POWDER (New)","GM"],["Flavors","Iceblended Blueberry Powder 1 Kg Pkts","GM"],["Flavors","Iceblended Pepper Mint Powder Flavor 1 Kg Pkts","GM"],["Flavors","Iceblended Pistachio Powder Flavour 1 Kg Pkts","GM"],["Flavors","Iceblended Strawberry Powder Flavour 1 Kg Pkts","GM"],["Flavors","Iceblended Vanilla Powder Flavour 1 Kg Pkts","GM"],["Flavors","Mango Puree 1 Kg Bottle","GM"],["Flavors","Pineapple Chunks 1 Kg","GM"],["Flavors","Pineapple Puree 1 Kg Bottle","GM"],["Flavors","Raspberry Puree 1 Kg Bottle","GM"],["FRUITS","Banana 1 Pcs","PCS"],["GRAINS","Banana Bread 1 Pcs","PCS"],["Grocery","Cocoa Powder 1 Kg","GM"],["Grocery","Custard Sugar 1 Kg","GM"],["Grocery","Sugar 1 Kg","GM"],["Grocery","Wheatable Biscuits 1 Pcs","PCS"],["Ice Cream","Blueberry Icecream 6 Kg Pan","GM"],["Ice Cream","Brownie Icecream 6 Kg Pan","GM"],["Ice Cream","Caramel Crunch Ice Cream 6 Kg Pan","GM"],["Ice Cream","Chocolate Icecream 6 Kg Pan","GM"],["Ice Cream","Coffee Icecream 6 Kg Pan","GM"],["Ice Cream","Discard - GELATO BELGIAN CHOCOLATE ICE CREAM","GM"],["Ice Cream","Gelato Almond Ice Ceram 4 Kg Pan","GM"],["Ice Cream","Gelato Belgian Chocolate Ice Cream 4 Kg Pan","GM"],["Ice Cream","Gelato Lotus Ice Cream 4 Kg Pan","GM"],["Ice Cream","Gelato Malt Brownie Ice Cream 4 Kg Pan","GM"],["Ice Cream","Gelato Salted Caramel Ice Cream 4 Kg Pan","GM"],["Ice Cream","Gelato Strawberry Icecream 4 Kg Pan","GM"],["Ice Cream","Gelato Vanilla & Rasberry Ice Cream 4 Kg Pan","GM"],["Ice Cream","Gelato Wild Berry Icecream 4 Kg Pan","GM"],["Ice Cream","Hico 5 kg Box","GM"],["Ice Cream","Kaju Icecream 6 Kg Pan","GM"],["Ice Cream","Kitkat Icecream 6 Kg Pan","GM"],["Ice Cream","Kulfa Icecream 6 Kg Pan","GM"],["Ice Cream","Kulfi Icecream 1 Pcs","PCS"],["Ice Cream","Magnum Vanilla Stick Ice Cream 1 Pcs","PCS"],["Ice Cream","Mango Icecream 6 Kg Pan","GM"],["Ice Cream","Pb Blackberry Rasberry 1 Pcs","PCS"],["Ice Cream","Pb Cherry Falsa 1 Pcs","PCS"],["Ice Cream","Pb Orange 1 Pcs","PCS"],["Ice Cream","Pb Strawberry Blueberry 1 Pcs","PCS"],["Ice Cream","Peshawri Icecream 6 Kg Pan","GM"],["Ice Cream","Pineapple Icecream 6 Kg Pan","GM"],["Ice Cream","Pista Icecream 6 Kg Pan","GM"],["Ice Cream","Rose Icecream 6 Kg Pan","GM"],["Ice Cream","Strawberry Icecream 6 Kg Pan","GM"],["Ice Cream","Tutti Fruity Icecream 6 Kg Pan","GM"],["Ice Cream","TZ Vanilla Ice Cream 6 Kg Box","ML"],["Packing Material","2 Oz Choclate Dip 1 Pcs","PCS"],["Packing Material","2 Oz Pistachio Dip 1 Pcs","PCS"],["Packing Material","9Oz Koshry Glass 1 Pcs","PCS"],["Packing Material","Brownie Tray 1 Pcs","PCS"],["Packing Material","Dom 1 Pcs","PCS"],["Packing Material","Forks 1 Pcs","PCS"],["Packing Material","Half Litre Box 1 Pcs","PCS"],["Packing Material","Ice Cream Cups (Single Scoop Cup) 1 Pcs","PCS"],["Packing Material","Ice Cream Spoon (L) 1 Pcs","PCS"],["Packing Material","Ice Cream Spoon (S) 1 Pcs","PCS"],["Packing Material","Knife 1 Pcs","PCS"],["Packing Material","Kunafa Lids 1 Pcs","PCS"],["Packing Material","Kunafa P3 1 Pcs","PCS"],["Packing Material","Litre Box 1 Pcs","PCS"],["Packing Material","Pancakes Sticks 1 Pcs","PCS"],["Packing Material","Panda Roll 1 Pcs","PCS"],["Packing Material","Paper Bags 1 Pcs","PCS"],["Packing Material","Printer Roll 1 Pcs","PCS"],["Packing Material","Sebas Box 1 Pcs","PCS"],["Packing Material","Straws 1 Pcs","PCS"],["Packing Material","Tissue Papers 1 Pcs","PCS"],["Packing Material","Waffles & Pancakes Parcel Jacket 1 Pcs","PCS"],["RAW MATERIAL","Fresh Style Croissant 80 gm (New)","PCS"],["RAW MATERIAL","Grao Coffee Beans 1 Kg Pkts","GM"],["RAW MATERIAL","Ice 1 Kg","GM"],["RAW MATERIAL","Kunafa Khushri 1 Kg","GM"],["RAW MATERIAL","Monin Chocolate Frappe (Mocha) 1 Kg","GM"],["RAW MATERIAL","Pancake Base","GM"],["RAW MATERIAL","Tender Breast Flattened 1 Kg","GM"],["RAW MATERIAL","Waffle Base 1 Kg","GM"],["RAW MATERIAL","Whip Cream Charger (Mossa) 10 Pcs Box","PCS"],["Spreads","Kinder Bueno Spread","GM"],["Spreads","Lotus Spread","GM"],["Spreads","Mint Spread","GM"],["Spreads","Nutella Spread","GM"],["Spreads","Pistachio Spread","GM"],["Spreads","White Spread","GM"],["Syrup","Discard - Raspberry Syrup (New)","GM"],["Syrup","Fo Biscuit Flavour Syrup 910 Gm Bottle","GM"],["Syrup","Fo Tiramisu Syrup 910 Gm Bottle","GM"],["Syrup","Monin Caramel Syrup 1.4 Kg Bottle","GM"],["Syrup","Monin Cheese Cake Syrup 1.4 Kg Bottle","GM"],["Syrup","Monin Cloudy Lemonade Syrup 1.4 Kg Bottle","GM"],["Syrup","Monin Hazelnut Syrup 1.4 Kg Bottle","GM"],["Syrup","Monin Ice Tea Peach Syrup 1.4 Kg Bottl","GM"],["Syrup","Monin Peach Tea Syrup  1.4 Kg Bottle","GM"],["Syrup","Monin Tiramasu Syrup 1400 gm 1 bottle","GM"],["Syrup","Monin Toffee Nut Syrup 1.4 Kg Bottle","GM"],["Syrup","Sugar Syrup 1 Kg Bottle","GM"],["Syrup","Voglia Caramel Syrup 1.3 Kg Bottle","GM"],["Syrup","Voglia Salted Caramel Syrup 1.3 Kg Bottle","GM"],["Syrup","Voglia Vanilla Syrup 1.3 Kg Bottle","GM"],["Toppings","Discard - Season Fruit Cocktail 3kg","GM"],["Toppings","Peanut Butter 340 Gm Jar","GM"],["Toppings","Season Fruit Cocktail 3 Kg Tin","GM"]]},{"name":"Waffle Bar Online","full":"The Waffle bar - Online","items":[["Base Items","Brownie 1 Pcs","PCS"],["Chocolate","Dairy Milk Rs.50 1 Pcs","PCS"],["Chocolate","Ferrero Rocher Chocolate 1 Pcs","PCS"],["Chocolate","Galaxy 1 Pcs","PCS"],["Chocolate","Hersheys 1 Pcs","PCS"],["Chocolate","Kinder Bueno Chocolate 1 Pcs","PCS"],["Chocolate","Kitkat 4 Finger 1 Pcs","PCS"],["Chocolate","M&Ms 24 Pcs 1 Pcs","PCS"],["Chocolate","Mars 1 Pcs","PCS"],["Chocolate","Snickers 1 Pcs","PCS"],["Chocolate","Toblerone 100Gm 1 Pcs","PCS"],["Chocolate","Twix 1 Pcs","PCS"],["CONFECTIONARY","Lotus Bisscoff Biscuits 50 Gm Pkts","PCS"],["CONFECTIONARY","Oreo Crumbs 50 Gm Pkts","PCS"],["Packing Material","Waffle Tray 1 Pcs","PCS"],["Toppings","Salmans Chocolate Topping Syrup 623 Ml Bottle","ML"]],"extra":[["Base Items","Brownie 1 Bite 1 Pcs","PCS"],["Base Items","Falooda Jelly Base 1 Kg","GM"],["Base Items","Faluda Base 1 Kg","GM"],["Base Items","Ice Cream Base 1 Kg","GM"],["Beverages","Tea Bags 30 Pcs Box","PCS"],["Chocolate","Bounty 1 Pcs","PCS"],["Chocolate","Kitkat 2 Finger 1 Pcs","PCS"],["Chunks","Faluda (Vermicili) 1 Kg","GM"],["Chunks","Strawberry Chunks 1 Kg","GM"],["CONFECTIONARY","Choco Lava Biscuits 8 Pcs Box","PCS"],["CONFECTIONARY","Oreo Biscuits 1 Pcs","PCS"],["Dairy","Comelle Condense Milk 1 Kg Tin","GM"],["Dairy","Milk Dayfresh 1000 Ml Bottle","ML"],["Dairy","Olpers Milk 1.5 Ltr 1 Pcs","PCS"],["Dairy","Rabri 1 Kg","GM"],["Dairy","Unsalted Butter 1 Kg","GM"],["DESSERTS","Belgian Cake 1 Pcs","PCS"],["DESSERTS","Belgian Tart Cake 1 Pcs","PCS"],["DESSERTS","Blueberry Cheese Cake 1 Pcs","PCS"],["DESSERTS","Cheese Cake 1 Pcs","PCS"],["DESSERTS","Chocolate Cheese Cake 1 Pcs","PCS"],["DESSERTS","Cookie Dough Cheese Cake 1 Pcs","PCS"],["DESSERTS","Full Tart Circle 1 Pcs","PCS"],["DESSERTS","Icecream Cone Empty 1 Pcs","PCS"],["DESSERTS","Plain 3 Milk Cake 1 Pcs","PCS"],["DESSERTS","Sebas Cake 1 Pcs","PCS"],["DESSERTS","Strawberry Cheese cake Slice 1 Pcs","PCS"],["DESSERTS","Tiramisu Cake 1 Pcs","PCS"],["Dry Fruits","Almond 1 Kg","GM"],["Dry Fruits","Kajoo 1 Kg","GM"],["Dry Fruits","Pistachio 1 Kg","GM"],["Flavors","Discard - CHOCOLATE POWDER (New)","GM"],["Flavors","Discard - MANGO POWDER (New)","GM"],["Flavors","discard - Mocha Powder 1 Kg","GM"],["Flavors","Iceblended Pistachio Powder Flavour 1 Kg Pkts","GM"],["Flavors","Iceblended Strawberry Powder Flavour 1 Kg Pkts","GM"],["Flavors","Iceblended Vanilla Powder Flavour 1 Kg Pkts","GM"],["Flavors","Mango Puree 1 Kg Bottle","GM"],["Flavors","Raspberry Puree 1 Kg Bottle","GM"],["FRUITS","Banana 1 Pcs","PCS"],["Grocery","Cocoa Powder 1 Kg","GM"],["Ice Cream","Blueberry Icecream 6 Kg Pan","GM"],["Ice Cream","Brownie Icecream 6 Kg Pan","GM"],["Ice Cream","Chocolate Icecream 6 Kg Pan","GM"],["Ice Cream","Coffee Icecream 6 Kg Pan","GM"],["Ice Cream","Discard - GELATO BELGIAN CHOCOLATE ICE CREAM","GM"],["Ice Cream","Gelato Belgian Chocolate Ice Cream 4 Kg Pan","GM"],["Ice Cream","Gelato Malt Brownie Ice Cream 4 Kg Pan","GM"],["Ice Cream","Kaju Icecream 6 Kg Pan","GM"],["Ice Cream","Kitkat Icecream 6 Kg Pan","GM"],["Ice Cream","Kulfa Icecream 6 Kg Pan","GM"],["Ice Cream","Magnum Almond/classic 1 Pcs","PCS"],["Ice Cream","Magnum Vanilla Stick Ice Cream 1 Pcs","PCS"],["Ice Cream","Mango Icecream 6 Kg Pan","GM"],["Ice Cream","Peshawri Icecream 6 Kg Pan","GM"],["Ice Cream","Pineapple Icecream 6 Kg Pan","GM"],["Ice Cream","Pista Icecream 6 Kg Pan","GM"],["Ice Cream","Rose Icecream 6 Kg Pan","GM"],["Ice Cream","Strawberry Icecream 6 Kg Pan","GM"],["Ice Cream","TZ Vanilla Ice Cream 6 Kg Box","ML"],["Kunafa","Kunafa Cream 100 Gm Dip","PCS"],["Kunafa","Kunafa Dough 1 Pcs","PCS"],["Packing Material","2 Oz Choclate Dip 1 Pcs","PCS"],["Packing Material","9Oz Koshry Glass 1 Pcs","PCS"],["Packing Material","Brownie Tray 1 Pcs","PCS"],["Packing Material","Forks 1 Pcs","PCS"],["Packing Material","Full Cake Box 1 Pcs","PCS"],["Packing Material","Glass 12 Oz With Lid 1 Pcs","PCS"],["Packing Material","Glass 16 Oz With Lid 1 Pcs","PCS"],["Packing Material","Hot Cup 8 Oz With Lid 1 Pcs","PCS"],["Packing Material","Ice Cream Cups (Single Scoop Cup) 1 Pcs","PCS"],["Packing Material","Ice Cream Spoon (L) 1 Pcs","PCS"],["Packing Material","Ice Cream Spoon (S) 1 Pcs","PCS"],["Packing Material","Knife 1 Pcs","PCS"],["Packing Material","Kunafa P3 1 Pcs","PCS"],["Packing Material","Litre Box 1 Pcs","PCS"],["Packing Material","Pancakes Sticks 1 Pcs","PCS"],["Packing Material","Panda Roll 1 Pcs","PCS"],["Packing Material","Paper Bags 1 Pcs","PCS"],["Packing Material","Printer Roll 1 Pcs","PCS"],["Packing Material","Sebas Box 1 Pcs","PCS"],["Packing Material","Tissue Papers 1 Pcs","PCS"],["Packing Material","Waffles & Pancakes Parcel Jacket 1 Pcs","PCS"],["RAW MATERIAL","Croffle 12 Pcs Pkts","PCS"],["RAW MATERIAL","Grao Coffee Beans 1 Kg Pkts","GM"],["RAW MATERIAL","Ice 1 Kg","GM"],["RAW MATERIAL","Kunafa Khushri 1 Kg","GM"],["RAW MATERIAL","Pancake Base","GM"],["RAW MATERIAL","Waffle Base 1 Kg","GM"],["Spreads","Kinder Bueno Spread","GM"],["Spreads","Lotus Spread","GM"],["Spreads","Nutella Spread","GM"],["Spreads","Pistachio Spread","GM"],["Spreads","White Spread","GM"],["Syrup","Discard - Raspberry Syrup (New)","GM"],["Syrup","Fo Tiramisu Syrup 910 Gm Bottle","GM"],["Syrup","Monin Cheese Cake Syrup 1.4 Kg Bottle","GM"],["Syrup","Monin Cloudy Lemonade Syrup 1.4 Kg Bottle","GM"],["Syrup","Monin Hazelnut Syrup 1.4 Kg Bottle","GM"],["Syrup","Monin Peach Tea Syrup  1.4 Kg Bottle","GM"],["Syrup","Sugar Syrup 1 Kg Bottle","GM"],["Syrup","Voglia Caramel Syrup 1.3 Kg Bottle","GM"],["Syrup","Voglia Popcorn Syrup 1.3 Kg Bottle","GM"],["Syrup","Voglia Salted Caramel Syrup 1.3 Kg Bottle","GM"],["Syrup","Voglia Vanilla Syrup 1.3 Kg Bottle","GM"],["Toppings","Discard - Season Fruit Cocktail 3kg","GM"],["Toppings","Peanut Butter 340 Gm Jar","GM"],["Toppings","Season Fruit Cocktail 3 Kg Tin","GM"]]},{"name":"Sindhi Muslim","full":"Sindhi Muslim Branch (Walk-In)","items":[["Base Items","Brownie 1 Bite 1 Pcs","PCS"],["Base Items","Brownie 1 Pcs","PCS"],["Beverages","Water 1 Pcs","PCS"],["Chocolate","Dairy Milk Rs.50 1 Pcs","PCS"],["Chocolate","Ferrero Rocher Chocolate 1 Pcs","PCS"],["Chocolate","Galaxy 1 Pcs","PCS"],["Chocolate","Hersheys 1 Pcs","PCS"],["Chocolate","Kinder Bueno Chocolate 1 Pcs","PCS"],["Chocolate","Kitkat 4 Finger 1 Pcs","PCS"],["Chocolate","M&Ms 24 Pcs 1 Pcs","PCS"],["Chocolate","Mars 1 Pcs","PCS"],["Chocolate","Snickers 1 Pcs","PCS"],["Chocolate","Toblerone 100Gm 1 Pcs","PCS"],["Chocolate","Twix 1 Pcs","PCS"],["CONFECTIONARY","Lotus Bisscoff Biscuits 50 Gm Pkts","PCS"],["CONFECTIONARY","Oreo Crumbs 50 Gm Pkts","PCS"],["DESSERTS","Belgian Cake 1 Pcs","PCS"],["DESSERTS","Belgian Tart Cake 1 Pcs","PCS"],["DESSERTS","Blueberry Cheese Cake 1 Pcs","PCS"],["DESSERTS","Cheese Cake 1 Pcs","PCS"],["DESSERTS","Lava Cake 1 Pcs","PCS"],["DESSERTS","Plain 3 Milk Cake 1 Pcs","PCS"],["DESSERTS","Sebas Cake 1 Pcs","PCS"],["Ice Cream","Magnum Vanilla Stick Ice Cream 1 Pcs","PCS"],["Ice Cream","TZ Vanilla Ice Cream 6 Kg Box","ML"],["Kunafa","Kunafa Cream 100 Gm Dip","PCS"],["Kunafa","Kunafa Dough 1 Pcs","PCS"],["Packing Material","Brownie Tray 1 Pcs","PCS"],["Packing Material","Waffle Tray 1 Pcs","PCS"],["Packing Material","Waffles & Pancakes Parcel Jacket 1 Pcs","PCS"],["Toppings","Salmans Chocolate Topping Syrup 623 Ml Bottle","ML"]],"extra":[["Base Items","Ice Cream Base 1 Kg","GM"],["Beverages","Tea Bags 30 Pcs Box","PCS"],["Chocolate","Bounty 1 Pcs","PCS"],["Chocolate","Kitkat 2 Finger 1 Pcs","PCS"],["CONFECTIONARY","Brown Sugar Tube 5 Gm 1 Pcs","PCS"],["CONFECTIONARY","Choco Lava Biscuits 8 Pcs Box","PCS"],["CONFECTIONARY","Sugar Tube 5 Gm 1 Pcs","PCS"],["Cookies","Choco Bomb Cookie 1 Pcs","PCS"],["Cookies","Choco Chunk Cookie 1 Pcs","PCS"],["Cookies","Dubai Viral Cookie 1 Pcs","PCS"],["Cookies","Ferrero Rocher Cookie 1 Pcs","PCS"],["Cookies","Kinder Bueno Bomb Cookie 1 Pcs","PCS"],["Cookies","Lindt Madness Cookie 1 Pcs","PCS"],["Cookies","Og Chunk Cookie 1 Pcs","PCS"],["Cookies","Og Nutella Bomb Cookie 1 Pcs","PCS"],["Cookies","Snicker Bomb Cookie 1 Pcs","PCS"],["Dairy","Comelle Condense Milk 1 Kg Tin","GM"],["Dairy","Gold Label Whip Cream 2 Kg Pkts","GM"],["Dairy","Milk Dayfresh 1000 Ml Bottle","ML"],["Dairy","Olpers Milk 1.5 Ltr 1 Pcs","PCS"],["Dairy","Unsalted Butter 1 Kg","GM"],["DESSERTS","Icecream Cone Empty 1 Pcs","PCS"],["DESSERTS","Strawberry Cheese cake Slice 1 Pcs","PCS"],["DESSERTS","Tiramisu Cake 1 Pcs","PCS"],["Flavors","Cafiza Powder 500 Gm 1 Pckt","GM"],["Flavors","Coconut Puree 1 Kg Bottle","GM"],["Flavors","Coffee Mocha Flavour 1 Kg","GM"],["Flavors","Discard - CHOCOLATE POWDER (New)","GM"],["Flavors","discard - Mocha Powder 1 Kg","GM"],["Flavors","Raspberry Puree 1 Kg Bottle","GM"],["Grocery","Cocoa Powder 1 Kg","GM"],["Grocery","Custard Sugar 1 Kg","GM"],["Ice Cream","Gelato Almond Ice Ceram 4 Kg Pan","GM"],["Ice Cream","Gelato Belgian Chocolate Ice Cream 4 Kg Pan","GM"],["Ice Cream","Gelato Chocolate Malt 4 Kg Pan","GM"],["Ice Cream","Gelato Lotus Ice Cream 4 Kg Pan","GM"],["Ice Cream","Gelato Malt Brownie Ice Cream 4 Kg Pan","GM"],["Ice Cream","Gelato Salted Caramel Ice Cream 4 Kg Pan","GM"],["Ice Cream","Gelato Strawberry Icecream 4 Kg Pan","GM"],["Ice Cream","Gelato Vanilla & Rasberry Ice Cream 4 Kg Pan","GM"],["Ice Cream","Gelato Wild Berry Icecream 4 Kg Pan","GM"],["Ice Cream","Matcha Pb 1 Pcs","PCS"],["Ice Cream","Pb Blackberry Rasberry 1 Pcs","PCS"],["Ice Cream","Pb Cherry Falsa 1 Pcs","PCS"],["Ice Cream","Pb Mango 1 Pcs","PCS"],["Ice Cream","Pb Mixed Berries 1 Pcs","PCS"],["Ice Cream","Pb Orange 1 Pcs","PCS"],["Ice Cream","Pb Strawberry Lime 1 Pcs","PCS"],["Packing Material","2 Oz Choclate Dip 1 Pcs","PCS"],["Packing Material","2 Oz Pistachio Dip 1 Pcs","PCS"],["Packing Material","9Oz Koshry Glass 1 Pcs","PCS"],["Packing Material","Dom 1 Pcs","PCS"],["Packing Material","Forks 1 Pcs","PCS"],["Packing Material","Glass 12 Oz With Lid 1 Pcs","PCS"],["Packing Material","Glass 16 Oz With Lid 1 Pcs","PCS"],["Packing Material","Hot Cup 8 Oz With Lid 1 Pcs","PCS"],["Packing Material","Ice Cream Cups (Double Scoop Cup) 1 Pcs","PCS"],["Packing Material","Ice Cream Cups (Single Scoop Cup) 1 Pcs","PCS"],["Packing Material","Ice Cream Spoon (L) 1 Pcs","PCS"],["Packing Material","Ice Cream Spoon (S) 1 Pcs","PCS"],["Packing Material","Knife 1 Pcs","PCS"],["Packing Material","Kunafa Lids 1 Pcs","PCS"],["Packing Material","Kunafa P3 1 Pcs","PCS"],["Packing Material","Litre Box 1 Pcs","PCS"],["Packing Material","Pancakes Sticks 1 Pcs","PCS"],["Packing Material","Panda Roll 1 Pcs","PCS"],["Packing Material","Paper Bags 1 Pcs","PCS"],["Packing Material","Printer Roll 1 Pcs","PCS"],["Packing Material","Sebas Box 1 Pcs","PCS"],["Packing Material","Straws 1 Pcs","PCS"],["Packing Material","Tissue Papers 1 Pcs","PCS"],["RAW MATERIAL","Chimny Dough 1 Pcs","PCS"],["RAW MATERIAL","Grao Coffee Beans 1 Kg Pkts","GM"],["RAW MATERIAL","Ice 1 Kg","GM"],["RAW MATERIAL","Kunafa Khushri 1 Kg","GM"],["RAW MATERIAL","Monin Chocolate Frappe (Mocha) 1 Kg","GM"],["RAW MATERIAL","Pancake Base","GM"],["RAW MATERIAL","Rabel Coffee Beans 1 Kg Pkts","GM"],["RAW MATERIAL","Waffle Base 1 Kg","GM"],["RAW MATERIAL","Whip Cream Charger (Mossa) 10 Pcs Box","PCS"],["Spreads","Kinder Bueno Spread","GM"],["Spreads","Lotus Spread","GM"],["Spreads","Nutella Spread","GM"],["Spreads","Pistachio Spread","GM"],["Spreads","Rafello Spread","GM"],["Spreads","White Spread","GM"],["Syrup","Discard - Raspberry Syrup (New)","GM"],["Syrup","Fo Biscuit Flavour Syrup 910 Gm Bottle","GM"],["Syrup","Fo Tiramisu Syrup 910 Gm Bottle","GM"],["Syrup","Monin Caramel Syrup 1.4 Kg Bottle","GM"],["Syrup","Monin Cheese Cake Syrup 1.4 Kg Bottle","GM"],["Syrup","Monin Cloudy Lemonade Syrup 1.4 Kg Bottle","GM"],["Syrup","Monin Hazelnut Syrup 1.4 Kg Bottle","GM"],["Syrup","Monin Ice Tea Peach Syrup 1.4 Kg Bottl","GM"],["Syrup","Monin Peach Tea Syrup  1.4 Kg Bottle","GM"],["Syrup","Monin Tiramasu Syrup 1400 gm 1 bottle","GM"],["Syrup","Monin Toffee Nut Syrup 1.4 Kg Bottle","GM"],["Syrup","Sugar Syrup 1 Kg Bottle","GM"],["Syrup","Voglia Caramel Syrup 1.3 Kg Bottle","GM"],["Syrup","Voglia Popcorn Syrup 1.3 Kg Bottle","GM"],["Syrup","Voglia Salted Caramel Syrup 1.3 Kg Bottle","GM"],["Syrup","Voglia Vanilla Syrup 1.3 Kg Bottle","GM"]]},{"name":"Dairy Feast","full":"Dairy Feast","items":[["Base Items","Brownie 1 Pcs","PCS"],["Beverages","Water 1 Pcs","PCS"],["Chocolate","Bounty 1 Pcs","PCS"],["Chocolate","Dairy Milk Rs.50 1 Pcs","PCS"],["Chocolate","Ferrero Rocher Chocolate 1 Pcs","PCS"],["Chocolate","Galaxy 1 Pcs","PCS"],["Chocolate","Hersheys 1 Pcs","PCS"],["Chocolate","Kinder Bueno Chocolate 1 Pcs","PCS"],["Chocolate","Kitkat 4 Finger 1 Pcs","PCS"],["Chocolate","M&Ms 24 Pcs 1 Pcs","PCS"],["Chocolate","Mars 1 Pcs","PCS"],["Chocolate","Snickers 1 Pcs","PCS"],["Chocolate","Toblerone 100Gm 1 Pcs","PCS"],["Chocolate","Twix 1 Pcs","PCS"],["CONFECTIONARY","Lotus Bisscoff Biscuits 50 Gm Pkts","PCS"],["CONFECTIONARY","Oreo Crumbs 50 Gm Pkts","PCS"],["DESSERTS","Lava Cake 1 Pcs","PCS"],["Ice Cream","Kulfi Icecream 1 Pcs","PCS"],["Ice Cream","Magnum Vanilla Stick Ice Cream 1 Pcs","PCS"],["Packing Material","Brownie Tray 1 Pcs","PCS"],["Packing Material","Waffle Tray 1 Pcs","PCS"]],"extra":[["Base Items","Brownie 1 Bite 1 Pcs","PCS"],["Base Items","Falooda Jelly Base 1 Kg","GM"],["Base Items","Faluda Base 1 Kg","GM"],["Base Items","Ice Cream Base 1 Kg","GM"],["Beverages","Tea Bags 30 Pcs Box","PCS"],["Chocolate","Discard - CHOCO4 BUNTYS","GM"],["Chocolate","Kitkat 2 Finger 1 Pcs","PCS"],["Chunks","Blueberry Chunks 1 Kg","GM"],["Chunks","Discard - FALUDA VERMICILI","GM"],["Chunks","Faluda (Vermicili) 1 Kg","GM"],["Chunks","Strawberry Chunks 1 Kg","GM"],["CONFECTIONARY","Choco Lava Biscuits 8 Pcs Box","PCS"],["CONFECTIONARY","Choco4 Bunty 50 Gm Pkts","GM"],["CONFECTIONARY","Oreo Biscuits 1 Pcs","PCS"],["Cookies","Choco Chunk Cookie 1 Pcs","PCS"],["Cookies","Ferrero Rocher Cookie 1 Pcs","PCS"],["Cookies","Kinder Bueno Bomb Cookie 1 Pcs","PCS"],["Cookies","Og Nutella Bomb Cookie 1 Pcs","PCS"],["Dairy","Comelle Condense Milk 1 Kg Tin","GM"],["Dairy","Dairy Omung Milk 1.5 Ltr 1 Pcs","PCS"],["Dairy","Dubala Fresh Cream 200Gm 1 Pcs","PCS"],["Dairy","Gold Label Whip Cream 2 Kg Pkts","GM"],["Dairy","Happy Cow Cheese 1 Pcs","PCS"],["Dairy","King Of King Condense Milk 390 Gm Tin","GM"],["Dairy","Milk Dayfresh 1000 Ml Bottle","ML"],["Dairy","Olpers Milk 1.5 Ltr 1 Pcs","PCS"],["Dairy","Polac Condense Milk 1 Kg Tin","GM"],["Dairy","Rabri 1 Kg","GM"],["Dairy","Unsalted Butter 1 Kg","GM"],["DESSERTS","Belgian Cake 1 Pcs","PCS"],["DESSERTS","Belgian Tart Cake 1 Pcs","PCS"],["DESSERTS","Blueberry Cheese Cake 1 Pcs","PCS"],["DESSERTS","Cheese Cake 1 Pcs","PCS"],["DESSERTS","Chocolate Cheese Cake 1 Pcs","PCS"],["DESSERTS","Cookie Dough Cheese Cake 1 Pcs","PCS"],["DESSERTS","Full Tart Circle 1 Pcs","PCS"],["DESSERTS","Icecream Cone Empty 1 Pcs","PCS"],["DESSERTS","Plain 3 Milk Cake 1 Pcs","PCS"],["DESSERTS","Puddle Cake 2 Kg Pan","GM"],["DESSERTS","Sebas Cake 1 Pcs","PCS"],["DESSERTS","Strawberry Cheese cake Slice 1 Pcs","PCS"],["DESSERTS","Swiss Roll 1 Pcs","PCS"],["DESSERTS","Tiramisu Cake 1 Pcs","PCS"],["Dry Fruits","Almond 1 Kg","GM"],["Dry Fruits","Coconut Powder 1 Kg","GM"],["Dry Fruits","Dates 1 Kg","GM"],["Dry Fruits","Kajoo 1 Kg","GM"],["Dry Fruits","Pistachio 1 Kg","GM"],["Flavors","Coconut Puree 1 Kg Bottle","GM"],["Flavors","Discard - CHOCOLATE POWDER (New)","GM"],["Flavors","Discard - HAZELNUT POWDER (New)","GM"],["Flavors","Discard - MANGO POWDER (New)","GM"],["Flavors","discard - Mocha Powder 1 Kg","GM"],["Flavors","Discard - PINEAPPLE POWDER (New)","GM"],["Flavors","Iceblended Belgian Chocolate Powder 1 Kg Pkts","GM"],["Flavors","Iceblended Blueberry Powder 1 Kg Pkts","GM"],["Flavors","Iceblended Capuchino Flavour Powder 1 Kg Pkts","GM"],["Flavors","Iceblended Pepper Mint Powder Flavor 1 Kg Pkts","GM"],["Flavors","Iceblended Pistachio Powder Flavour 1 Kg Pkts","GM"],["Flavors","Iceblended Strawberry Powder Flavour 1 Kg Pkts","GM"],["Flavors","Iceblended Vanilla Powder Flavour 1 Kg Pkts","GM"],["Flavors","Mango Puree 1 Kg Bottle","GM"],["Flavors","Pineapple Chunks 1 Kg","GM"],["Flavors","Pineapple Puree 1 Kg Bottle","GM"],["Flavors","Raspberry Puree 1 Kg Bottle","GM"],["FRUITS","Banana 1 Pcs","PCS"],["GRAINS","Banana Bread 1 Pcs","PCS"],["Grocery","Cocoa Powder 1 Kg","GM"],["Grocery","Custard Sugar 1 Kg","GM"],["Grocery","Wheatable Biscuits 1 Pcs","PCS"],["Ice Cream","Blueberry Icecream 6 Kg Pan","GM"],["Ice Cream","Brownie Icecream 6 Kg Pan","GM"],["Ice Cream","Caramel Crunch Ice Cream 6 Kg Pan","GM"],["Ice Cream","Chocolate Icecream 6 Kg Pan","GM"],["Ice Cream","Coffee Icecream 6 Kg Pan","GM"],["Ice Cream","Discard - GELATO BELGIAN CHOCOLATE ICE CREAM","GM"],["Ice Cream","Gelato Almond Ice Ceram 4 Kg Pan","GM"],["Ice Cream","Gelato Belgian Chocolate Ice Cream 4 Kg Pan","GM"],["Ice Cream","Gelato Lotus Ice Cream 4 Kg Pan","GM"],["Ice Cream","Gelato Malt Brownie Ice Cream 4 Kg Pan","GM"],["Ice Cream","Gelato Salted Caramel Ice Cream 4 Kg Pan","GM"],["Ice Cream","Gelato Strawberry Icecream 4 Kg Pan","GM"],["Ice Cream","Gelato Vanilla & Rasberry Ice Cream 4 Kg Pan","GM"],["Ice Cream","Hico 5 kg Box","GM"],["Ice Cream","Kaju Icecream 6 Kg Pan","GM"],["Ice Cream","Kitkat Icecream 6 Kg Pan","GM"],["Ice Cream","Kulfa Icecream 6 Kg Pan","GM"],["Ice Cream","Magnum Almond/classic 1 Pcs","PCS"],["Ice Cream","Mango Icecream 6 Kg Pan","GM"],["Ice Cream","Pb Belgian Chocolate 1 Pcs","PCS"],["Ice Cream","Pb Blackberry Rasberry 1 Pcs","PCS"],["Ice Cream","Pb Cherry Falsa 1 Pcs","PCS"],["Ice Cream","Pb Falsa 1 Pcs","PCS"],["Ice Cream","Pb Mixed Berries 1 Pcs","PCS"],["Ice Cream","Pb Orange 1 Pcs","PCS"],["Ice Cream","Pb Pure Pomegranate 1 Pcs","PCS"],["Ice Cream","Pb Strawberry & Rasberry 1 Pcs","PCS"],["Ice Cream","Pb Strawberry Blueberry 1 Pcs","PCS"],["Ice Cream","Pb Strawberry Lime 1 Pcs","PCS"],["Ice Cream","Peshawri Icecream 6 Kg Pan","GM"],["Ice Cream","Pineapple Icecream 6 Kg Pan","GM"],["Ice Cream","Pista Icecream 6 Kg Pan","GM"],["Ice Cream","Premium Blueberry Pb 1 Pcs","PCS"],["Ice Cream","Premium Mango Pb 1 Pcs","PCS"],["Ice Cream","Rose Icecream 6 Kg Pan","GM"],["Ice Cream","Strawberry Icecream 6 Kg Pan","GM"],["Ice Cream","Tutti Fruity Icecream 6 Kg Pan","GM"],["Ice Cream","TZ Vanilla Ice Cream 6 Kg Box","ML"],["Kunafa","Kunafa Cream 100 Gm Dip","PCS"],["Kunafa","Kunafa Dough 1 Pcs","PCS"],["Packing Material","2 Oz Choclate Dip 1 Pcs","PCS"],["Packing Material","9Oz Koshry Glass 1 Pcs","PCS"],["Packing Material","Disposable Glass 1 Pcs","PCS"],["Packing Material","Dom 1 Pcs","PCS"],["Packing Material","Forks 1 Pcs","PCS"],["Packing Material","Full Cake Box 1 Pcs","PCS"],["Packing Material","Glass 12 Oz With Lid 1 Pcs","PCS"],["Packing Material","Glass 16 Oz With Lid 1 Pcs","PCS"],["Packing Material","Hot Cup 8 Oz With Lid 1 Pcs","PCS"],["Packing Material","Ice Cream Cups (Double Scoop Cup) 1 Pcs","PCS"],["Packing Material","Ice Cream Cups (Single Scoop Cup) 1 Pcs","PCS"],["Packing Material","Ice Cream Spoon (L) 1 Pcs","PCS"],["Packing Material","Ice Cream Spoon (S) 1 Pcs","PCS"],["Packing Material","Knife 1 Pcs","PCS"],["Packing Material","Kunafa P3 1 Pcs","PCS"],["Packing Material","Litre Box 1 Pcs","PCS"],["Packing Material","Pancakes Sticks 1 Pcs","PCS"],["Packing Material","Panda Roll 1 Pcs","PCS"],["Packing Material","Paper Bags 1 Pcs","PCS"],["Packing Material","Printer Roll 1 Pcs","PCS"],["Packing Material","Sebas Box 1 Pcs","PCS"],["Packing Material","Straws 1 Pcs","PCS"],["Packing Material","Tissue Papers 1 Pcs","PCS"],["Packing Material","Triple Brownie Gift Box 1 Pcs","PCS"],["Packing Material","Waffles & Pancakes Parcel Jacket 1 Pcs","PCS"],["RAW MATERIAL","Croffle 12 Pcs Pkts","PCS"],["RAW MATERIAL","Fresh Style Croissant 80 gm (New)","PCS"],["RAW MATERIAL","Grao Coffee Beans 1 Kg Pkts","GM"],["RAW MATERIAL","Ice 1 Kg","GM"],["RAW MATERIAL","Kunafa Khushri 1 Kg","GM"],["RAW MATERIAL","Pancake Base","GM"],["RAW MATERIAL","Waffle Base 1 Kg","GM"],["Spreads","Kinder Bueno Spread","GM"],["Spreads","Lotus Spread","GM"],["Spreads","Mint Spread","GM"],["Spreads","Nutella Spread","GM"],["Spreads","Pistachio Spread","GM"],["Spreads","White Spread","GM"],["Syrup","Discard - Raspberry Syrup (New)","GM"],["Syrup","Fo Tiramisu Syrup 910 Gm Bottle","GM"],["Syrup","Monin Cheese Cake Syrup 1.4 Kg Bottle","GM"],["Syrup","Monin Cloudy Lemonade Syrup 1.4 Kg Bottle","GM"],["Syrup","Monin Hazelnut Syrup 1.4 Kg Bottle","GM"],["Syrup","Monin Peach Tea Syrup  1.4 Kg Bottle","GM"],["Syrup","Monin Toffee Nut Syrup 1.4 Kg Bottle","GM"],["Syrup","Sugar Syrup 1 Kg Bottle","GM"],["Syrup","Voglia Caramel Syrup 1.3 Kg Bottle","GM"],["Syrup","Voglia Salted Caramel Syrup 1.3 Kg Bottle","GM"],["Syrup","Voglia Vanilla Syrup 1.3 Kg Bottle","GM"],["Toppings","Discard - Season Fruit Cocktail 3kg","GM"],["Toppings","Peanut Butter 340 Gm Jar","GM"],["Toppings","Roohafza 800 Ml Bottle","ML"],["Toppings","Salmans Caramel Topping Syrup 623 Ml Bottle","ML"],["Toppings","Salmans Chocolate Topping Syrup 623 Ml Bottle","ML"],["Toppings","Salmans Strawberry Topping Syrup 623 Ml Bottle","ML"],["Toppings","Season Fruit Cocktail 3 Kg Tin","GM"]]},{"name":"Creek Walk","full":"Creek Walk","items":[["Base Items","Brownie 1 Pcs","PCS"],["Chocolate","Dairy Milk Rs.50 1 Pcs","PCS"],["Chocolate","Ferrero Rocher Chocolate 1 Pcs","PCS"],["Chocolate","Galaxy 1 Pcs","PCS"],["Chocolate","Hersheys 1 Pcs","PCS"],["Chocolate","Kinder Bueno Chocolate 1 Pcs","PCS"],["Chocolate","Kitkat 4 Finger 1 Pcs","PCS"],["Chocolate","M&Ms 24 Pcs 1 Pcs","PCS"],["Chocolate","Snickers 1 Pcs","PCS"],["Chocolate","Toblerone 100Gm 1 Pcs","PCS"],["CONFECTIONARY","Lotus Bisscoff Biscuits 50 Gm Pkts","PCS"],["CONFECTIONARY","Oreo Crumbs 50 Gm Pkts","PCS"],["Cookies","Choco Bomb Cookie 1 Pcs","PCS"],["Cookies","Choco Chunk Cookie 1 Pcs","PCS"],["Cookies","Dubai Viral Cookie 1 Pcs","PCS"],["Cookies","Kinder Bueno Bomb Cookie 1 Pcs","PCS"],["Cookies","Lindt Madness Cookie 1 Pcs","PCS"],["Cookies","Og Chunk Cookie 1 Pcs","PCS"],["Cookies","Snicker Bomb Cookie 1 Pcs","PCS"],["Kunafa","Kunafa Dough 1 Pcs","PCS"],["Packing Material","Waffle Tray 1 Pcs","PCS"]],"extra":[["Base Items","Brownie 1 Bite 1 Pcs","PCS"],["Chocolate","Kitkat 2 Finger 1 Pcs","PCS"],["CONFECTIONARY","Choco Lava Biscuits 8 Pcs Box","PCS"],["CONFECTIONARY","Oreo Biscuits 1 Pcs","PCS"],["Cookies","Ferrero Rocher Cookie 1 Pcs","PCS"],["Cookies","Og Nutella Bomb Cookie 1 Pcs","PCS"],["Dairy","Dairy Omung Milk 1.5 Ltr 1 Pcs","PCS"],["Dairy","Unsalted Butter 1 Kg","GM"],["Grocery","Sugar 1 Kg","GM"],["Ice Cream","Magnum Vanilla Stick Ice Cream 1 Pcs","PCS"],["Ice Cream","TZ Vanilla Ice Cream 6 Kg Box","ML"],["Kunafa","Kunafa Cream 100 Gm Dip","PCS"],["Packing Material","9Oz Koshry Glass 1 Pcs","PCS"],["Packing Material","Brownie Tray 1 Pcs","PCS"],["Packing Material","Disposable Glass 1 Pcs","PCS"],["Packing Material","Forks 1 Pcs","PCS"],["Packing Material","Ice Cream Cups (Single Scoop Cup) 1 Pcs","PCS"],["Packing Material","Ice Cream Spoon (L) 1 Pcs","PCS"],["Packing Material","Ice Cream Spoon (S) 1 Pcs","PCS"],["Packing Material","Knife 1 Pcs","PCS"],["Packing Material","Kunafa Lids 1 Pcs","PCS"],["Packing Material","Kunafa P3 1 Pcs","PCS"],["Packing Material","Pancakes Sticks 1 Pcs","PCS"],["Packing Material","Panda Roll 1 Pcs","PCS"],["Packing Material","Paper Bags 1 Pcs","PCS"],["Packing Material","Printer Roll 1 Pcs","PCS"],["Packing Material","Tissue Papers 1 Pcs","PCS"],["Packing Material","Waffles & Pancakes Parcel Jacket 1 Pcs","PCS"],["RAW MATERIAL","Kunafa Khushri 1 Kg","GM"],["RAW MATERIAL","Pancake Base","GM"],["RAW MATERIAL","Waffle Base 1 Kg","GM"],["Spreads","Kinder Bueno Spread","GM"],["Spreads","Lotus Spread","GM"],["Spreads","Nutella Spread","GM"],["Spreads","Pistachio Spread","GM"],["Spreads","White Spread","GM"],["Syrup","Sugar Syrup 1 Kg Bottle","GM"],["Toppings","Salmans Chocolate Topping Syrup 623 Ml Bottle","ML"]]},{"name":"Bekd Walk-In","full":"Bek-d Walk in","sec":"bekd","items":[["Base Item","Brownie 1 Pcs","Pcs"],["Base Item","Chimny Cone 1 Pcs","Pcs"],["Base Item","Chimny Dough 1 Pcs","Pcs"],["Beverage","Water 1 Pcs","Pcs"],["Big Fat Cookies","Choco Bomb Cookie 1 Pcs","Pcs"],["Big Fat Cookies","Choco Chunk Cookie 1 Pcs","Pcs"],["Big Fat Cookies","Dubai Viral Cookie 1 Pcs","Pcs"],["Big Fat Cookies","Ferrero Rocher Cookie 1 Pcs","Pcs"],["Big Fat Cookies","Kinder Bueno Bomb Cookie 1 Pcs","Pcs"],["Big Fat Cookies","Lindt Madness Cookie 1 Pcs","Pcs"],["Big Fat Cookies","OG Chunk Cookie 1 Pcs","Pcs"],["Big Fat Cookies","OG Nutella Bomb Cookie 1 Pcs","Pcs"],["Big Fat Cookies","Snicker Bomb Cookie 1 Pcs","Pcs"],["Chocolate","Dairy Milk Chocolate 1 Pcs","Pcs"],["Chocolate","Ferrero Rocher Chocolate 1 Pcs","Pcs"],["Chocolate","Kinder Bueno Chocolate 1 Pcs","Pcs"],["Chocolate","KitKat Chocolate 4 Finger 1 Pcs","Pcs"],["Confectionary","Lotus Bisscoff Crumbs 50 Gm","Gm"],["Confectionary","Oreo Crumbs 50 Gm","Gm"],["Croissants N More","Croffle 1 Pcs","Pcs"],["Croissants N More","Croissant 1 Pcs","Pcs"],["Ice Cream","Magnum 1 Pcs","Pcs"],["Ice Cream","TZ Vanilla Ice cream 6 KG Box","Gm"],["Ice Cream Soft Serve","Milo Soft Serve 23 Cup","Cup"],["Ice Cream Soft Serve","vanilla soft serve 19 Cup","Cup"],["Molten Pull Down Cookies","Viral Milk Chocolate Cookie 1 Pcs","Pcs"],["Molten Pull Down Cookies","Viral Triple Chocolate Cookie 1 Pcs","Pcs"],["Packing Material","Coconut Shell 1 Pcs","Pcs"],["Scoopable Cookie Dough","Dubai Viral Dough (half Pan) 1300 Gm","Gm"],["Scoopable Cookie Dough","Kinder Bueno Dough 2770 Gm","Gm"],["Scoopable Cookie Dough","Nutella Lava Dough 2630 Gm","Gm"],["Scoopable Cookie Dough","Triple Chocolate Dough 2770 Gm","Gm"],["Spreads","Kinder Bueno Spread","Gm"],["Spreads","Lotus Spread","Gm"],["Spreads","Nutella Spread","Gm"],["Spreads","Pistachio Spread","Gm"],["Toppings","Kunafa Khushri","Gm"],["Toppings","Salmans Chocolate Toping Syrup 623 ML","Ml"]],"extra":[["Confectionary","Coconut Powder 1 kg","Gm"],["Gelato Icecream","Gelato Belgian Chocolate 4 KG","Gm"],["Packing Material","Spoon Large 1 Pcs","Pcs"],["Packing Material","Tissues 1 Pcs","Pcs"],["Row Material","Ice","Gm"]]},{"name":"Bekd Sindhi Muslim","full":"Bek-d SMCHS","sec":"bekd","items":[["Base Item","Chimny Cone 1 Pcs","Pcs"],["Big Fat Cookies","Choco Bomb Cookie 1 Pcs","Pcs"],["Big Fat Cookies","Choco Chunk Cookie 1 Pcs","Pcs"],["Big Fat Cookies","Dubai Viral Cookie 1 Pcs","Pcs"],["Big Fat Cookies","Ferrero Rocher Cookie 1 Pcs","Pcs"],["Big Fat Cookies","Kinder Bueno Bomb Cookie 1 Pcs","Pcs"],["Big Fat Cookies","Lindt Madness Cookie 1 Pcs","Pcs"],["Big Fat Cookies","OG Chunk Cookie 1 Pcs","Pcs"],["Big Fat Cookies","OG Nutella Bomb Cookie 1 Pcs","Pcs"],["Big Fat Cookies","Snicker Bomb Cookie 1 Pcs","Pcs"],["Molten Pull Down Cookies","Viral Milk Chocolate Cookie 1 Pcs","Pcs"],["Molten Pull Down Cookies","Viral Triple Chocolate Cookie 1 Pcs","Pcs"],["Scoopable Cookie Dough","Dubai Viral Dough (half Pan) 1300 Gm","Gm"],["Scoopable Cookie Dough","Kinder Bueno Dough 2770 Gm","Gm"],["Scoopable Cookie Dough","Nutella Lava Dough 2630 Gm","Gm"],["Scoopable Cookie Dough","Triple Chocolate Dough 2770 Gm","Gm"]],"extra":[["Base Item","Brownie 1 Pcs","Pcs"],["Base Item","Chimny Dough 1 Pcs","Pcs"],["Beverage","Water 1 Pcs","Pcs"],["Chocolate","Ferrero Rocher Chocolate 1 Pcs","Pcs"],["Chocolate","KitKat Chocolate 4 Finger 1 Pcs","Pcs"],["Confectionary","Lotus Bisscoff Crumbs 50 Gm","Gm"],["Ice Cream","TZ Vanilla Ice cream 6 KG Box","Gm"],["Ice Cream Soft Serve","vanilla soft serve 19 Cup","Cup"],["Row Material","Ice","Gm"],["Spreads","Kinder Bueno Spread","Gm"],["Spreads","Lotus Spread","Gm"],["Spreads","Nutella Spread","Gm"],["Spreads","Pistachio Spread","Gm"],["Toppings","Kunafa Khushri","Gm"]]},{"name":"Baked Coffee","full":"Baked Coffee","coffee":true,"items":[["Main Items","Tea Bags 30 Pcs Box","Pcs",1],["Main Items","Comelle Condense Milk 1 Kg Tin","Pcs",2],["Main Items","Milk Dayfresh 1000 Ml Bottle","Pcs",3],["Main Items","Tiramisu Cake 1 Pcs","Pcs",4],["Main Items","Glass 12 Oz With Lid 1 Pcs","Pcs",5],["Main Items","Glass 16 Oz With Lid 1 Pcs","Pcs",6],["Main Items","Hot Cup 8 Oz With Lid 1 Pcs","Pcs",7],["Main Items","Rabel Coffee Beans 1 Kg Pkts","Pcs",8]],"extra":[["Coffee Beans","Grao Coffee Beans 1 Kg Pkts","Pcs"],["Coffee Beans","Vero Coffee Beans 1 Kg Pckt","Pcs"],["Other","Sugar Tube 5 Gm 1 Pcs","Pcs"],["Puree","Mango Puree 1 Kg Bottle","Pcs"],["Puree","Peach Puree 1 Kg Bottle","Pcs"],["Puree","Pineapple Puree 1 Kg Bottle","Pcs"],["Puree","Raspberry Puree 1 Kg Bottle","Pcs"],["Puree","Strawberry Puree 1 Kg Bottle","Pcs"],["Puree","Strawberry Puree 2 Kg Bottle","Pcs"],["Syrup","Fo Biscuit Flavour Syrup 910 Gm Bottle","Pcs"],["Syrup","Fo Tiramisu Syrup 910 Gm Bottle","Pcs"],["Syrup","Monin Blueberry Syrup 1.4 Kg Bottle","Pcs"],["Syrup","Monin Butter Scotch Syrup 1.4 Kg Bottle","Pcs"],["Syrup","Monin Caramel Syrup 1.4 Kg Bottle","Pcs"],["Syrup","Monin Cheese Cake Syrup 1.4 Kg Bottle","Pcs"],["Syrup","Monin Cloudy Lemonade Syrup 1.4 Kg Bottle","Pcs"],["Syrup","Monin Hazelnut Syrup 1.4 Kg Bottle","Pcs"],["Syrup","Monin Peach Tea Syrup 1.4 Kg Bottle","Pcs"],["Syrup","Monin Raspberry Tea Syrup 1.4 Kg Bottle","Pcs"],["Syrup","Monin Tiramisu Syrup 1400 gm 1 bottle","Pcs"],["Syrup","Monin Toffee Nut Syrup 1.4 Kg Bottle","Pcs"],["Syrup","Sugar Syrup 1 Kg Bottle","Pcs"],["Syrup","Voglia Caramel Syrup 1.3 Kg Bottle","Pcs"],["Syrup","Voglia Coconut Syrup 1.3 Kg Bottle","Pcs"],["Syrup","Voglia Elder Flower Syrup 1.3 Kg Bottle","Pcs"],["Syrup","Voglia Passion Fruit Syrup 1.3 Kg Bottle","Pcs"],["Syrup","Voglia Popcorn Syrup 1.3 Kg Bottle","Pcs"],["Syrup","Voglia Pumpkin Spice Syrup 1.3 Kg Bottle","Pcs"],["Syrup","Voglia Roasted Hazelnut Syrup 1.3 Kg Bottle","Pcs"],["Syrup","Voglia Salted Caramel Syrup 1.3 Kg Bottle","Pcs"],["Syrup","Voglia Tropical Peach Tea 1.3 Kg Bottle","Pcs"],["Syrup","Voglia Vanilla Syrup 1.3 Kg Bottle","Pcs"],["Whip Cream","Gold Label Whip Cream 2 Kg Pkts","Pcs"],["Whip Cream","Pritchetts Whip Cream 1 Kg Pkts","Pcs"],["Whip Cream","Whip Cream Charger (Mossa) 10 Pcs Box","Pcs"]]},{"name":"Baked Ext 2 Coffee","full":"Baked Ext 2 Coffee","coffee":true,"items":[["Main Items","Tea Bags 30 Pcs Box","Pcs",1],["Main Items","Comelle Condense Milk 1 Kg Tin","Pcs",2],["Main Items","Milk Dayfresh 1000 Ml Bottle","Pcs",3],["Main Items","Tiramisu Cake 1 Pcs","Pcs",4],["Main Items","Glass 12 Oz With Lid 1 Pcs","Pcs",5],["Main Items","Glass 16 Oz With Lid 1 Pcs","Pcs",6],["Main Items","Hot Cup 8 Oz With Lid 1 Pcs","Pcs",7],["Main Items","Rabel Coffee Beans 1 Kg Pkts","Pcs",8]],"extra":[["Coffee Beans","Grao Coffee Beans 1 Kg Pkts","Pcs"],["Coffee Beans","Vero Coffee Beans 1 Kg Pckt","Pcs"],["Other","Sugar Tube 5 Gm 1 Pcs","Pcs"],["Puree","Mango Puree 1 Kg Bottle","Pcs"],["Puree","Peach Puree 1 Kg Bottle","Pcs"],["Puree","Pineapple Puree 1 Kg Bottle","Pcs"],["Puree","Raspberry Puree 1 Kg Bottle","Pcs"],["Puree","Strawberry Puree 1 Kg Bottle","Pcs"],["Puree","Strawberry Puree 2 Kg Bottle","Pcs"],["Syrup","Fo Biscuit Flavour Syrup 910 Gm Bottle","Pcs"],["Syrup","Fo Tiramisu Syrup 910 Gm Bottle","Pcs"],["Syrup","Monin Blueberry Syrup 1.4 Kg Bottle","Pcs"],["Syrup","Monin Butter Scotch Syrup 1.4 Kg Bottle","Pcs"],["Syrup","Monin Caramel Syrup 1.4 Kg Bottle","Pcs"],["Syrup","Monin Cheese Cake Syrup 1.4 Kg Bottle","Pcs"],["Syrup","Monin Cloudy Lemonade Syrup 1.4 Kg Bottle","Pcs"],["Syrup","Monin Hazelnut Syrup 1.4 Kg Bottle","Pcs"],["Syrup","Monin Peach Tea Syrup 1.4 Kg Bottle","Pcs"],["Syrup","Monin Raspberry Tea Syrup 1.4 Kg Bottle","Pcs"],["Syrup","Monin Tiramisu Syrup 1400 gm 1 bottle","Pcs"],["Syrup","Monin Toffee Nut Syrup 1.4 Kg Bottle","Pcs"],["Syrup","Sugar Syrup 1 Kg Bottle","Pcs"],["Syrup","Voglia Caramel Syrup 1.3 Kg Bottle","Pcs"],["Syrup","Voglia Coconut Syrup 1.3 Kg Bottle","Pcs"],["Syrup","Voglia Elder Flower Syrup 1.3 Kg Bottle","Pcs"],["Syrup","Voglia Passion Fruit Syrup 1.3 Kg Bottle","Pcs"],["Syrup","Voglia Popcorn Syrup 1.3 Kg Bottle","Pcs"],["Syrup","Voglia Pumpkin Spice Syrup 1.3 Kg Bottle","Pcs"],["Syrup","Voglia Roasted Hazelnut Syrup 1.3 Kg Bottle","Pcs"],["Syrup","Voglia Salted Caramel Syrup 1.3 Kg Bottle","Pcs"],["Syrup","Voglia Tropical Peach Tea 1.3 Kg Bottle","Pcs"],["Syrup","Voglia Vanilla Syrup 1.3 Kg Bottle","Pcs"],["Whip Cream","Gold Label Whip Cream 2 Kg Pkts","Pcs"],["Whip Cream","Pritchetts Whip Cream 1 Kg Pkts","Pcs"],["Whip Cream","Whip Cream Charger (Mossa) 10 Pcs Box","Pcs"]]},{"name":"Wafflebar Fika Coffee","full":"Wafflebar Fika Coffee","coffee":true,"items":[["Main Items","Tea Bags 30 Pcs Box","Pcs",1],["Main Items","Comelle Condense Milk 1 Kg Tin","Pcs",2],["Main Items","Milk Dayfresh 1000 Ml Bottle","Pcs",3],["Main Items","Tiramisu Cake 1 Pcs","Pcs",4],["Main Items","Glass 12 Oz With Lid 1 Pcs","Pcs",5],["Main Items","Glass 16 Oz With Lid 1 Pcs","Pcs",6],["Main Items","Hot Cup 8 Oz With Lid 1 Pcs","Pcs",7],["Main Items","Rabel Coffee Beans 1 Kg Pkts","Pcs",8]],"extra":[["Coffee Beans","Grao Coffee Beans 1 Kg Pkts","Pcs"],["Coffee Beans","Vero Coffee Beans 1 Kg Pckt","Pcs"],["Other","Sugar Tube 5 Gm 1 Pcs","Pcs"],["Puree","Mango Puree 1 Kg Bottle","Pcs"],["Puree","Peach Puree 1 Kg Bottle","Pcs"],["Puree","Pineapple Puree 1 Kg Bottle","Pcs"],["Puree","Raspberry Puree 1 Kg Bottle","Pcs"],["Puree","Strawberry Puree 1 Kg Bottle","Pcs"],["Puree","Strawberry Puree 2 Kg Bottle","Pcs"],["Syrup","Fo Biscuit Flavour Syrup 910 Gm Bottle","Pcs"],["Syrup","Fo Tiramisu Syrup 910 Gm Bottle","Pcs"],["Syrup","Monin Blueberry Syrup 1.4 Kg Bottle","Pcs"],["Syrup","Monin Butter Scotch Syrup 1.4 Kg Bottle","Pcs"],["Syrup","Monin Caramel Syrup 1.4 Kg Bottle","Pcs"],["Syrup","Monin Cheese Cake Syrup 1.4 Kg Bottle","Pcs"],["Syrup","Monin Cloudy Lemonade Syrup 1.4 Kg Bottle","Pcs"],["Syrup","Monin Hazelnut Syrup 1.4 Kg Bottle","Pcs"],["Syrup","Monin Peach Tea Syrup 1.4 Kg Bottle","Pcs"],["Syrup","Monin Raspberry Tea Syrup 1.4 Kg Bottle","Pcs"],["Syrup","Monin Tiramisu Syrup 1400 gm 1 bottle","Pcs"],["Syrup","Monin Toffee Nut Syrup 1.4 Kg Bottle","Pcs"],["Syrup","Sugar Syrup 1 Kg Bottle","Pcs"],["Syrup","Voglia Caramel Syrup 1.3 Kg Bottle","Pcs"],["Syrup","Voglia Coconut Syrup 1.3 Kg Bottle","Pcs"],["Syrup","Voglia Elder Flower Syrup 1.3 Kg Bottle","Pcs"],["Syrup","Voglia Passion Fruit Syrup 1.3 Kg Bottle","Pcs"],["Syrup","Voglia Popcorn Syrup 1.3 Kg Bottle","Pcs"],["Syrup","Voglia Pumpkin Spice Syrup 1.3 Kg Bottle","Pcs"],["Syrup","Voglia Roasted Hazelnut Syrup 1.3 Kg Bottle","Pcs"],["Syrup","Voglia Salted Caramel Syrup 1.3 Kg Bottle","Pcs"],["Syrup","Voglia Tropical Peach Tea 1.3 Kg Bottle","Pcs"],["Syrup","Voglia Vanilla Syrup 1.3 Kg Bottle","Pcs"],["Whip Cream","Gold Label Whip Cream 2 Kg Pkts","Pcs"],["Whip Cream","Pritchetts Whip Cream 1 Kg Pkts","Pcs"],["Whip Cream","Whip Cream Charger (Mossa) 10 Pcs Box","Pcs"]]},{"name":"Sindhi Muslim Fika Coffee","full":"Sindhi Muslim Fika Coffee","coffee":true,"items":[["Main Items","Tea Bags 30 Pcs Box","Pcs",1],["Main Items","Comelle Condense Milk 1 Kg Tin","Pcs",2],["Main Items","Milk Dayfresh 1000 Ml Bottle","Pcs",3],["Main Items","Tiramisu Cake 1 Pcs","Pcs",4],["Main Items","Glass 12 Oz With Lid 1 Pcs","Pcs",5],["Main Items","Glass 16 Oz With Lid 1 Pcs","Pcs",6],["Main Items","Hot Cup 8 Oz With Lid 1 Pcs","Pcs",7],["Main Items","Rabel Coffee Beans 1 Kg Pkts","Pcs",8]],"extra":[["Coffee Beans","Grao Coffee Beans 1 Kg Pkts","Pcs"],["Coffee Beans","Vero Coffee Beans 1 Kg Pckt","Pcs"],["Other","Sugar Tube 5 Gm 1 Pcs","Pcs"],["Puree","Mango Puree 1 Kg Bottle","Pcs"],["Puree","Peach Puree 1 Kg Bottle","Pcs"],["Puree","Pineapple Puree 1 Kg Bottle","Pcs"],["Puree","Raspberry Puree 1 Kg Bottle","Pcs"],["Puree","Strawberry Puree 1 Kg Bottle","Pcs"],["Puree","Strawberry Puree 2 Kg Bottle","Pcs"],["Syrup","Fo Biscuit Flavour Syrup 910 Gm Bottle","Pcs"],["Syrup","Fo Tiramisu Syrup 910 Gm Bottle","Pcs"],["Syrup","Monin Blueberry Syrup 1.4 Kg Bottle","Pcs"],["Syrup","Monin Butter Scotch Syrup 1.4 Kg Bottle","Pcs"],["Syrup","Monin Caramel Syrup 1.4 Kg Bottle","Pcs"],["Syrup","Monin Cheese Cake Syrup 1.4 Kg Bottle","Pcs"],["Syrup","Monin Cloudy Lemonade Syrup 1.4 Kg Bottle","Pcs"],["Syrup","Monin Hazelnut Syrup 1.4 Kg Bottle","Pcs"],["Syrup","Monin Peach Tea Syrup 1.4 Kg Bottle","Pcs"],["Syrup","Monin Raspberry Tea Syrup 1.4 Kg Bottle","Pcs"],["Syrup","Monin Tiramisu Syrup 1400 gm 1 bottle","Pcs"],["Syrup","Monin Toffee Nut Syrup 1.4 Kg Bottle","Pcs"],["Syrup","Sugar Syrup 1 Kg Bottle","Pcs"],["Syrup","Voglia Caramel Syrup 1.3 Kg Bottle","Pcs"],["Syrup","Voglia Coconut Syrup 1.3 Kg Bottle","Pcs"],["Syrup","Voglia Elder Flower Syrup 1.3 Kg Bottle","Pcs"],["Syrup","Voglia Passion Fruit Syrup 1.3 Kg Bottle","Pcs"],["Syrup","Voglia Popcorn Syrup 1.3 Kg Bottle","Pcs"],["Syrup","Voglia Pumpkin Spice Syrup 1.3 Kg Bottle","Pcs"],["Syrup","Voglia Roasted Hazelnut Syrup 1.3 Kg Bottle","Pcs"],["Syrup","Voglia Salted Caramel Syrup 1.3 Kg Bottle","Pcs"],["Syrup","Voglia Tropical Peach Tea 1.3 Kg Bottle","Pcs"],["Syrup","Voglia Vanilla Syrup 1.3 Kg Bottle","Pcs"],["Whip Cream","Gold Label Whip Cream 2 Kg Pkts","Pcs"],["Whip Cream","Pritchetts Whip Cream 1 Kg Pkts","Pcs"],["Whip Cream","Whip Cream Charger (Mossa) 10 Pcs Box","Pcs"]]}]};
+const PIN='Ramzi@123';
+const LS='closingEntry.records.v1';
+const DRAFT='closingEntry.draft.v2.';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function loadRec(){try{return JSON.parse(localStorage.getItem(LS))||{}}catch(e){return {}}}
+function saveRec(r){try{localStorage.setItem(LS,JSON.stringify(r));return true}catch(e){alert('Could not save in this browser (storage blocked or full).');return false}}
+function todayStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function fdate(s){const [y,m,d]=s.split('-');return d+' '+MON[+m-1]+' '+y}
+function ftime(iso){const d=new Date(iso);return fdate(todayStrOf(d))+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function todayStrOf(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function fnum(n){return (+n).toLocaleString('en-US',{maximumFractionDigits:3})}
+function kgText(q,u){return u==='GM'?fnum(q/1000)+' Kg':''}
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2500)}
+
+/* ---------- password ---------- */
+let pinCb=null,pinCheck=null;
+function askPin(msg,cb,check){pinCb=cb;pinCheck=check||(v=>v===PIN);$('pinMsg').textContent=msg;$('pinIn').value='';$('pinErr').textContent='';$('pinModal').classList.add('on');setTimeout(()=>$('pinIn').focus(),50)}
+function pinSubmit(){if(pinCheck($('pinIn').value)){$('pinModal').classList.remove('on');const f=pinCb;pinCb=null;f&&f()}else{$('pinErr').textContent='Wrong password.';$('pinIn').value='';$('pinIn').focus()}}
+$('pinOk').onclick=pinSubmit;
+$('pinIn').onkeydown=e=>{if(e.key==='Enter')pinSubmit()};
+$('pinCancel').onclick=()=>{$('pinModal').classList.remove('on');pinCb=null};
+
+/* ---------- shop passwords ---------- */
+const PWK='closingEntry.pw.v1',DEFAULT_PW='1515';
+function hp(s){let h=5381;for(const c of String(s))h=((h<<5)+h+c.charCodeAt(0))>>>0;return 'h'+h}
+function pwMap(){try{return JSON.parse(localStorage.getItem(PWK))||{}}catch(e){return {}}}
+function pwOk(shop,v){const m=pwMap();return hp(v)===(m[shop]||hp(DEFAULT_PW))}
+function openSetup(){
+ $('sShop').innerHTML=DATA.shops.map(s=>'<option>'+esc(s.name)+'</option>').join('');
+ $('sNew').value='';$('sAdmin').value='';$('sErr').textContent='';$('sShow').checked=false;$('sNew').type='password';
+ $('setupModal').classList.add('on');
+}
+$('sShow').onchange=e=>{$('sNew').type=e.target.checked?'text':'password'};
+$('sCancel').onclick=()=>$('setupModal').classList.remove('on');
+$('sSave').onclick=()=>{
+ const shop=$('sShop').value,np=$('sNew').value,ad=$('sAdmin').value;
+ if(!np.trim()){$('sErr').textContent='Enter the new password.';return}
+ if(ad!==PIN){$('sErr').textContent='Wrong admin password.';$('sAdmin').value='';return}
+ const m=pwMap();m[shop]=hp(np);
+ try{localStorage.setItem(PWK,JSON.stringify(m))}catch(e){$('sErr').textContent='Could not save in this browser.';return}
+ $('setupModal').classList.remove('on');toast('Password changed for '+shop);
+};
+
+/* ---------- navigation ---------- */
+let view='index',cur=null,sf={date:'',shop:'',q:''},viewRec=null;
+function go(v){view=v;$('app').style.maxWidth='';$('tIndex').classList.toggle('on',v==='index'||v==='entry');$('tSaved').classList.toggle('on',v==='saved');
+ if(v==='index')renderIndex();else if(v==='saved')renderSaved();window.scrollTo(0,0)}
+$('tIndex').onclick=()=>go('index');$('tSaved').onclick=()=>go('saved');
+
+/* ---------- index ---------- */
+function renderIndex(){
+ const rec=loadRec(),t=todayStr();
+ let h='<div class="row"><div class="muted" style="flex:1">Tap a shop and enter its password to start the closing. Saved closings are on the "Saved Closings" tab.</div><button class="btn sec sm" id="bSetup">⚙ Setup (change shop password)</button></div>';
+ const card=(s,i)=>{
+  const mine=Object.values(rec).filter(r=>r.shop===s.name).sort((a,b)=>b.date.localeCompare(a.date));
+  const td=rec[s.name+'|'+t];
+  return '<div class="card" data-i="'+i+'"><h3>🔒 '+esc(s.name)+'</h3><div class="muted">'+s.items.length+' items'+(s.extra.length?' (+'+s.extra.length+' can be added)':'')+'</div>'+
+   (td?'<div class="ok">✓ Today saved ('+td.items.length+' items)</div>':'<div class="no">Not saved today</div>')+
+   '<div class="muted">'+(mine[0]?'Last closing: '+fdate(mine[0].date):'No closing saved yet')+'</div></div>';};
+ const secs={'':[],bekd:[],coffee:[]};DATA.shops.forEach((s,i)=>secs[s.coffee?'coffee':(s.sec||'')].push(card(s,i)));
+ h+='<div class="grid">'+secs[''].join('')+'</div>';
+ if(secs.bekd.length)h+='<h3 class="sec">Bek-d branches</h3><div class="grid">'+secs.bekd.join('')+'</div>';
+ if(secs.coffee.length)h+='<h3 class="sec">☕ Coffee branches</h3><div class="grid">'+secs.coffee.join('')+'</div>';
+ $('app').innerHTML=h;
+ document.querySelectorAll('.card').forEach(c=>c.onclick=()=>{const i=+c.dataset.i,s=DATA.shops[i];askPin('Enter the password for '+s.name+'.',()=>openEntry(i),v=>pwOk(s.name,v))});
+ $('bSetup').onclick=openSetup;
+}
+
+/* ---------- entry ---------- */
+const ADDK='closingEntry.added.v1';
+function addedMap(){try{return JSON.parse(localStorage.getItem(ADDK))||{}}catch(e){return {}}}
+function persistAdd(shop,k){const m=addedMap(),a=m[shop]||[];if(!a.includes(k))a.push(k);m[shop]=a;try{localStorage.setItem(ADDK,JSON.stringify(m))}catch(e){}}
+function persistRemove(shop,k){const m=addedMap();m[shop]=(m[shop]||[]).filter(x=>x!==k);try{localStorage.setItem(ADDK,JSON.stringify(m))}catch(e){}}
+function ikey(it){return it[0]+'||'+it[1]}
+function sortList(a){return a.sort((x,y)=>x[0].toLowerCase().localeCompare(y[0].toLowerCase())||((x[3]!==undefined&&y[3]!==undefined)?x[3]-y[3]:x[1].toLowerCase().localeCompare(y[1].toLowerCase())))}
+function openEntry(si,editRec){
+ const s=DATA.shops[si];
+ cur={si,date:'',by:'',vals:{},lvals:{},editId:null,list:s.items.slice(),added:{}};
+ const pool={};s.extra.forEach(it=>pool[ikey(it)]=it);
+ const addByKey=k=>{if(pool[k]&&!cur.list.some(x=>ikey(x)===k)){cur.list.push(pool[k]);cur.added[k]=1}};
+ if(editRec){
+  cur.editId=editRec.id;cur.date=editRec.date;cur.by=editRec.by||'';
+  editRec.items.forEach(x=>{const k=x.c+'||'+x.n;cur.vals[k]=String(x.q);if(x.l!==undefined)cur.lvals[k]=String(x.l);if(!cur.list.some(i=>ikey(i)===k)){cur.list.push([x.c,x.n,x.u]);cur.added[k]=1}});
+ }else{
+  try{const d=JSON.parse(localStorage.getItem(DRAFT+s.name));if(d){cur.by=d.by||'';cur.vals=d.vals||{};cur.lvals=d.lvals||{};(d.added||[]).forEach(addByKey)}}catch(e){}
+ }
+ (addedMap()[s.name]||[]).forEach(addByKey);
+ sortList(cur.list);
+ view='entry';$('tIndex').classList.add('on');$('tSaved').classList.remove('on');renderEntry();window.scrollTo(0,0);
+}
+function prevMap(s){
+ const rec=Object.values(loadRec()).filter(r=>r.shop===s.name&&(!cur.date||r.date<cur.date)).sort((a,b)=>b.date.localeCompare(a.date))[0];
+ const m={};if(rec)rec.items.forEach(x=>m[x.c+'||'+x.n]=x.q);return {m,date:rec&&rec.date};
+}
+function poolLeft(){const s=DATA.shops[cur.si],have={};cur.list.forEach(it=>have[ikey(it)]=1);return s.extra.filter(it=>!have[ikey(it)])}
+let vmode=(function(){try{return localStorage.getItem('closingEntry.vmode')==='list'?'list':'window'}catch(e){return 'window'}})();
+let addedNow=0;
+function openAdd(){addedNow=0;$('mQ').value='';$('mCat').innerHTML='';renderAddList();$('addModal').classList.add('on');setTimeout(()=>$('mQ').focus(),50)}
+function renderAddList(){
+ const s=DATA.shops[cur.si],left=poolLeft(),sel=$('mCat').value;
+ const cats=[...new Set(left.map(x=>x[0]))].sort((a,b)=>a.toLowerCase().localeCompare(b.toLowerCase()));
+ $('mCat').innerHTML='<option value="">All categories</option>'+cats.map(c=>'<option'+(c===sel?' selected':'')+'>'+esc(c)+'</option>').join('');
+ const q=$('mQ').value.trim().toLowerCase(),c=$('mCat').value;
+ const m=sortList(left.filter(it=>(!q||it[1].toLowerCase().includes(q))&&(!c||it[0]===c)));
+ let h='',last='';
+ m.forEach(it=>{if(it[0]!==last){last=it[0];h+='<div class="cat">'+esc(it[0])+'</div>'}
+  h+='<div class="item ares" data-k="'+esc(ikey(it))+'"><div class="nm">'+esc(it[1])+'</div><button class="btn sm">Add</button></div>'});
+ const box=$('mList'),st=box.scrollTop;
+ box.innerHTML=h||'<div class="muted" style="padding:10px">No items found.</div>';
+ box.style.cssText='max-height:55vh;overflow:auto';box.scrollTop=st;
+ $('mInfo').textContent=m.length+' items shown'+(addedNow?' · '+addedNow+' added':'');
+ box.querySelectorAll('.ares').forEach(r=>r.onclick=()=>{const k=r.dataset.k,it=s.extra.find(x=>ikey(x)===k);if(!it)return;cur.list.push(it);cur.added[k]=1;sortList(cur.list);addedNow++;persistAdd(s.name,k);draft();renderAddList()});
+}
+$('mQ').oninput=renderAddList;$('mCat').onchange=renderAddList;
+$('mDone').onclick=()=>{$('addModal').classList.remove('on');if(addedNow)renderEntry(true)};
+function renderEntry(keepScroll){
+ const y=window.scrollY;$('app').style.maxWidth=vmode==='list'?'1000px':'none';
+ const s=DATA.shops[cur.si],pv=prevMap(s),cf=!!s.coffee;
+ const cats=[...new Set(cur.list.map(x=>x[0]))];
+ let h='<div class="row" style="margin:4px 0"><button class="btn sec sm" id="eBack">← Back to shops</button><h2 style="margin:0;font-size:18px">'+esc(s.name)+'</h2></div>';
+ if(cur.editId)h+='<div class="banner">Editing a saved closing. Saving will replace it.</div>';
+ h+='<div class="row top"><label>Closing date <input type="date" id="eDate" value="'+cur.date+'" style="'+(cur.date?'':'border:2px solid #dc2626')+'"></label>'+
+  '<label>Counted by <input type="text" id="eBy" placeholder="Name" value="'+esc(cur.by)+'" style="width:130px"></label>'+
+  (s.extra.length?'<button class="btn" id="aBtn">+ Add item</button><span class="muted">'+poolLeft().length+' more available</span>':'')+
+  '<input type="search" id="eQ" placeholder="Search in list..." style="flex:1;min-width:140px"><select id="eCat"><option value="">All categories</option>'+cats.map(c=>'<option>'+esc(c)+'</option>').join('')+'</select>'+
+  '<button class="btn sec sm" id="eZero">Fill blanks with 0</button>'+
+  '<span class="vt"><button class="btn sm '+(vmode==='list'?'':'sec')+'" id="vList">List view</button><button class="btn sm '+(vmode==='window'?'':'sec')+'" id="vWin">Window view</button></span></div>';
+ if(pv.date)h+='<div class="muted">Grey numbers show the previous saved closing ('+fdate(pv.date)+').</div>';
+ const cc={};cur.list.forEach(i=>cc[i[0]]=(cc[i[0]]||0)+1);
+ let last='';
+ h+='<div class="cols'+(vmode==='list'?' lst':'')+'">';
+ cur.list.forEach(it=>{
+  const k=ikey(it);
+  if(it[0]!==last){if(last)h+='</div>';last=it[0];h+='<div class="catbox'+(cc[it[0]]>14?' big':'')+'" data-cat="'+esc(it[0])+'"><div class="cat'+(cf?' cf':'')+'"><span class="t">'+esc(it[0])+'</span>'+(cf?'<span class="h">Packed</span><span class="h">Loose</span>':'')+'</div>'}
+  const v=cur.vals[k]||'',lv=cur.lvals[k]||'',p=pv.m[k];
+  const rmb=cur.added[k]?'<button class="btn sec sm rm" data-k="'+esc(k)+'" title="Remove from list">✕</button>':'';
+  if(cf)h+='<div class="item'+((v!==''||lv!=='')?' done':'')+'" data-cat="'+esc(it[0])+'" data-s="'+esc(it[1].toLowerCase())+'"><div class="nm">'+esc(it[1])+rmb+'</div>'+
+   '<input type="text" inputmode="decimal" data-k="'+esc(k)+'" data-f="p" value="'+esc(v)+'" placeholder="0" title="Packed">'+
+   '<input type="text" inputmode="decimal" data-k="'+esc(k)+'" data-f="l" value="'+esc(lv)+'" placeholder="0" title="Loose"></div>';
+  else h+='<div class="item'+(v!==''?' done':'')+'" data-cat="'+esc(it[0])+'" data-s="'+esc(it[1].toLowerCase())+'"><div class="nm">'+esc(it[1])+'</div>'+
+   '<div class="pv">'+(p!==undefined?'prev '+fnum(p):'')+'</div>'+
+   '<input type="text" inputmode="decimal" data-k="'+esc(k)+'" value="'+esc(v)+'" placeholder="0">'+rmb+'</div>';
+ });
+ if(last)h+='</div>';
+ h+='</div>';
+ h+='<div class="foot"><span id="eCount" class="muted"></span><button class="btn" id="eSave">Save Closing &amp; Print</button></div>';
+ $('app').innerHTML=h;
+ $('eBack').onclick=()=>go('index');
+ $('eDate').onchange=e=>{cur.date=e.target.value;renderEntry()};
+ $('eBy').oninput=e=>{cur.by=e.target.value;draft()};
+ $('eQ').oninput=filt;$('eCat').onchange=filt;
+ $('eZero').onclick=()=>{if(!confirm('Set all empty items to 0?'))return;cur.list.forEach(it=>{const k=ikey(it);if((cur.vals[k]||'')==='')cur.vals[k]='0';if(DATA.shops[cur.si].coffee&&(cur.lvals[k]||'')==='')cur.lvals[k]='0'});draft();renderEntry(true)};
+ $('eSave').onclick=doSave;
+ $('vList').onclick=()=>setV('list');$('vWin').onclick=()=>setV('window');
+ if($('aBtn'))$('aBtn').onclick=openAdd;
+ document.querySelectorAll('.item input').forEach(inp=>{
+  inp.oninput=()=>{const k=inp.dataset.k;(inp.dataset.f==='l'?cur.lvals:cur.vals)[k]=inp.value.trim();inp.parentNode.classList.toggle('done',(cur.vals[k]||'')!==''||(cur.lvals[k]||'')!=='');count();draft()};
+  inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const all=[...document.querySelectorAll('.cols .item')].filter(r=>r.style.display!=='none').flatMap(r=>[...r.querySelectorAll('input')]);const i=all.indexOf(inp);if(all[i+1])all[i+1].focus()}};
+ });
+ document.querySelectorAll('.rm').forEach(b=>b.onclick=()=>{const k=b.dataset.k;cur.list=cur.list.filter(x=>ikey(x)!==k);delete cur.vals[k];delete cur.lvals[k];delete cur.added[k];persistRemove(DATA.shops[cur.si].name,k);draft();renderEntry(true)});
+ count();
+ if(keepScroll)window.scrollTo(0,y);
+}
+function setV(m){vmode=m;try{localStorage.setItem('closingEntry.vmode',m)}catch(e){}renderEntry(true)}
+function count(){const n=cur.list.filter(it=>(cur.vals[ikey(it)]||'')!==''||(cur.lvals[ikey(it)]||'')!=='').length;$('eCount').textContent='Entered '+n+' / '+cur.list.length}
+function draft(){if(cur.editId)return;try{localStorage.setItem(DRAFT+DATA.shops[cur.si].name,JSON.stringify({by:cur.by,vals:cur.vals,lvals:cur.lvals,added:Object.keys(cur.added)}))}catch(e){}}
+function filt(){
+ const q=$('eQ').value.trim().toLowerCase(),c=$('eCat').value;
+ document.querySelectorAll('.catbox').forEach(bx=>{let any=false;
+  bx.querySelectorAll('.item').forEach(r=>{const ok=(!q||r.dataset.s.includes(q))&&(!c||r.dataset.cat===c);r.style.display=ok?'':'none';if(ok)any=true});
+  bx.style.display=any?'':'none'});
+}
+function doSave(){
+ const s=DATA.shops[cur.si];
+ if(!cur.date){alert('Please select the closing date first.');$('eDate').focus();window.scrollTo(0,0);return}
+ const items=[];let bad=null;
+ const cf=!!s.coffee;cur.list.forEach(it=>{const k=ikey(it),v=(cur.vals[k]||'').trim(),lv=cf?(cur.lvals[k]||'').trim():'';if(v===''&&lv==='')return;const n=v===''?0:Number(v.replace(/,/g,'')),l=lv===''?0:Number(lv.replace(/,/g,''));if(isNaN(n)||isNaN(l)){bad=it[1];return}const o={c:it[0],n:it[1],u:it[2],q:n};if(cf)o.l=l;items.push(o)});
+ if(bad){alert('Invalid number for: '+bad);return}
+ if(!items.length){alert('Enter at least one item.');return}
+ const id=s.name+'|'+cur.date,rec=loadRec();
+ const finish=()=>{
+  const r=loadRec(),old=r[cur.editId||id];
+  if(cur.editId&&cur.editId!==id)delete r[cur.editId];
+  const now=new Date().toISOString();
+  r[id]={id,shop:s.name,date:cur.date,by:cur.by.trim(),savedAt:(old&&old.savedAt)||now,updatedAt:now,items};
+  if(!saveRec(r))return;
+  try{localStorage.removeItem(DRAFT+s.name)}catch(e){}
+  const saved=r[id];toast('Closing saved');go('saved');setTimeout(()=>printRec(saved),200);
+ };
+ if(rec[id]&&cur.editId!==id)askPin('A closing for '+s.name+' on '+fdate(cur.date)+' is already saved. Enter password to replace it.',finish);
+ else finish();
+}
+
+/* ---------- print ---------- */
+function printRec(r){
+ let rows='',last='',n=0;const cf=r.items.some(x=>x.l!==undefined);
+ r.items.forEach(x=>{
+  if(x.c!==last){last=x.c;rows+='<tr class="c"><td colspan="'+(cf?4:3)+'">'+esc(x.c)+'</td></tr>'}
+  n++;rows+='<tr><td>'+n+'</td><td>'+esc(x.n)+'</td><td class="n"><b>'+fnum(x.q)+'</b></td>'+(cf?'<td class="n"><b>'+fnum(x.l||0)+'</b></td>':'')+'</tr>';
+ });
+ $('printArea').innerHTML='<h2>Closing Stock – '+esc(r.shop)+'</h2><div class="meta"><span>Closing date: <b>'+fdate(r.date)+'</b></span><span>Counted by: '+esc(r.by||'—')+'</span><span>Saved: '+ftime(r.updatedAt||r.savedAt)+'</span><span>Items: '+r.items.length+'</span></div>'+
+  '<table><thead><tr><th style="width:28px">#</th><th>Item</th>'+(cf?'<th class="n" style="width:90px">Packed</th><th class="n" style="width:90px">Loose</th>':'<th class="n" style="width:120px">Qty</th>')+'</tr></thead><tbody>'+rows+'</tbody></table>'+
+  '';
+ window.print();
+}
+
+function printAll(date){
+ const all=loadRec(),recs=DATA.shops.map(s=>all[s.name+'|'+date]).filter(Boolean);
+ if(!recs.length){alert('No saved closings for this date.');return}
+ const flat=r=>{const rows=[];let last='',n=0;r.items.forEach(x=>{if(x.c!==last){last=x.c;rows.push({c:x.c})}n++;rows.push({n,name:x.n,q:x.q,l:x.l})});return rows};
+ const cell=x=>!x?'<td></td><td></td><td></td>':x.c?'<td colspan="3" class="cc">'+esc(x.c)+'</td>':'<td>'+x.n+'</td><td>'+esc(x.name)+'</td><td class="n"><b>'+(x.l!==undefined?fnum(x.q)+' / '+fnum(x.l):fnum(x.q))+'</b></td>';
+ const head=r=>r?esc(r.shop)+(r.by?' (by '+esc(r.by)+')':'')+' – '+r.items.length+' items':'';
+ let h='';
+ for(let p=0;p<recs.length;p+=2){
+  const A=flat(recs[p]),B=recs[p+1]?flat(recs[p+1]):[],len=Math.max(A.length,B.length);
+  let body='';for(let i=0;i<len;i++)body+='<tr>'+cell(A[i])+'<td class="gap"></td>'+cell(B[i])+'</tr>';
+  const cfa=recs[p].items.some(x=>x.l!==undefined),cfb=recs[p+1]&&recs[p+1].items.some(x=>x.l!==undefined),wa=cfa?15:9,wb=cfb?15:9;
+  h+='<table class="two"'+(p+2<recs.length?' style="page-break-after:always"':'')+'><colgroup><col style="width:5%"><col style="width:'+(44-wa)+'%"><col style="width:'+wa+'%"><col style="width:2%"><col style="width:5%"><col style="width:'+(44-wb)+'%"><col style="width:'+wb+'%"></colgroup><thead>'+
+   '<tr class="ttl"><th colspan="7">Closing Stock – '+fdate(date)+'</th></tr>'+
+   '<tr class="shp"><th colspan="3">'+head(recs[p])+'</th><th class="gap"></th><th colspan="3">'+head(recs[p+1])+'</th></tr>'+
+   '<tr><th>#</th><th>Item</th><th class="n">'+(cfa?'Packed / Loose':'Qty')+'</th><th class="gap"></th><th>#</th><th>Item</th><th class="n">'+(cfb?'Packed / Loose':'Qty')+'</th></tr></thead><tbody>'+body+'</tbody></table>';
+ }
+ $('printArea').innerHTML=h;window.print();
+}
+
+/* ---------- saved closings ---------- */
+function renderSaved(){
+ const all=Object.values(loadRec());
+ const dates=[...new Set(all.map(r=>r.date))].sort().reverse();
+ let h='<div class="row"><select id="fD"><option value="">All dates</option>'+dates.map(d=>'<option value="'+d+'"'+(sf.date===d?' selected':'')+'>'+fdate(d)+'</option>').join('')+'</select>'+
+  '<select id="fS"><option value="">All shops</option>'+DATA.shops.map(s=>'<option'+(sf.shop===s.name?' selected':'')+'>'+esc(s.name)+'</option>').join('')+'</select>'+
+  '<span style="flex:1"></span><button class="btn sec sm" id="bCsv">Export Excel (CSV)</button><button class="btn sec sm" id="bBk">Backup</button><button class="btn sec sm" id="bRs">Restore</button></div>';
+ const list=all.filter(r=>(!sf.date||r.date===sf.date)&&(!sf.shop||r.shop===sf.shop));
+ if(!list.length)h+='<div class="card" style="cursor:default">No saved closings yet.</div>';
+ [...new Set(list.map(r=>r.date))].sort().reverse().forEach(d=>{
+  const rs=list.filter(r=>r.date===d).sort((a,b)=>a.shop.localeCompare(b.shop));
+  h+='<div class="dg"><h4 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span>'+fdate(d)+' <span class="muted">· '+rs.length+' shop'+(rs.length>1?'s':'')+'</span></span><span style="flex:1"></span><button class="btn sm" data-all="'+d+'">Print all branches</button></h4>';
+  rs.forEach(r=>{h+='<div class="rec"><div class="t"><b>'+esc(r.shop)+'</b><div class="muted">'+r.items.length+' items · '+(r.by?'by '+esc(r.by)+' · ':'')+'saved '+ftime(r.savedAt)+(r.updatedAt!==r.savedAt?' · edited '+ftime(r.updatedAt):'')+'</div></div>'+
+   '<button class="btn sec sm" data-a="view" data-id="'+esc(r.id)+'">View</button><button class="btn sec sm" data-a="print" data-id="'+esc(r.id)+'">Print</button>'+
+   '<button class="btn sm" data-a="edit" data-id="'+esc(r.id)+'">Edit 🔒</button><button class="btn red sm" data-a="del" data-id="'+esc(r.id)+'">Delete 🔒</button></div>'});
+  h+='</div>';
+ });
+ $('app').innerHTML=h;
+ $('fD').onchange=e=>{sf.date=e.target.value;renderSaved()};$('fS').onchange=e=>{sf.shop=e.target.value;renderSaved()};
+ $('bCsv').onclick=exportCsv;$('bBk').onclick=backup;$('bRs').onclick=()=>askPin('Restore will overwrite matching saved closings. Enter password.',()=>$('restoreFile').click());
+ document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>act(b.dataset.a,b.dataset.id));
+ document.querySelectorAll('[data-all]').forEach(b=>b.onclick=()=>printAll(b.dataset.all));
+}
+function act(a,id){
+ const r=loadRec()[id];if(!r)return;
+ if(a==='view'){viewRec=r;let n=0,last='';const cf=r.items.some(x=>x.l!==undefined);let t='<h3 style="margin-top:0">'+esc(r.shop)+' – '+fdate(r.date)+'</h3><table class="v">'+(cf?'<tr><th>#</th><th>Item</th><th class="n">Packed</th><th class="n">Loose</th></tr>':'<tr><th>#</th><th>Item</th><th class="n">Qty</th></tr>');
+  r.items.forEach(x=>{if(x.c!==last){last=x.c;t+='<tr><td colspan="'+(cf?4:3)+'" style="background:#e0f2f1"><b>'+esc(x.c)+'</b></td></tr>'}n++;t+='<tr><td>'+n+'</td><td>'+esc(x.n)+'</td><td class="n">'+fnum(x.q)+'</td>'+(cf?'<td class="n">'+fnum(x.l||0)+'</td>':'')+'</tr>'});
+  $('viewBody').innerHTML=t+'</table>';$('viewModal').classList.add('on')}
+ else if(a==='print')printRec(r);
+ else if(a==='edit')askPin('Enter password to edit this closing.',()=>openEntry(DATA.shops.findIndex(s=>s.name===r.shop),r));
+ else if(a==='del')askPin('Enter password to delete this closing.',()=>{if(!confirm('Delete closing of '+r.shop+' ('+fdate(r.date)+')? This cannot be undone.'))return;const all=loadRec();delete all[id];saveRec(all);toast('Deleted');renderSaved()});
+}
+$('vClose').onclick=()=>$('viewModal').classList.remove('on');
+$('vPrint').onclick=()=>{$('viewModal').classList.remove('on');printRec(viewRec)};
+
+/* ---------- export / backup ---------- */
+function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+function exportCsv(){
+ const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+ let c='Date,Shop,Category,Item,Closing Qty (Packed),Loose Qty,Counted By\r\n';
+ Object.values(loadRec()).sort((a,b)=>b.date.localeCompare(a.date)||a.shop.localeCompare(b.shop)).forEach(r=>r.items.forEach(x=>{
+  c+=[r.date,q(r.shop),q(x.c),q(x.n),x.q,(x.l===undefined?'':x.l),q(r.by||'')].join(',')+'\r\n'}));
+ dl('Closing_Stock_'+todayStr()+'.csv','﻿'+c,'text/csv');
+}
+function backup(){dl('Closing_Backup_'+todayStr()+'.json',JSON.stringify(loadRec()),'application/json')}
+$('restoreFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);const r=Object.assign(loadRec(),d);if(saveRec(r)){toast('Restored');renderSaved()}}catch(x){alert('Invalid backup file.')}};rd.readAsText(f);e.target.value=''};
+
+go('index');
+</script>
+</body>
+</html>
