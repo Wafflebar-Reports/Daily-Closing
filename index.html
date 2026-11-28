@@ -563,9 +563,16 @@ $('restoreFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=ne
      '<p class="muted">Closings saved on this device are shared through the <b>'+OWNER+'/'+REPO+'</b> repository, so every device sees the same saved closings. Paste the GitHub access token once on each device.</p>'+
      '<div class="row"><label style="width:100%">GitHub token<br><input type="password" id="syTk" style="width:100%" autocomplete="off"></label></div>'+
      '<div class="err" id="syErr"></div>'+
+     '<div class="row"><button class="btn sec sm" id="syLink">Copy setup link for other devices</button></div>'+
      '<div class="row" style="justify-content:flex-end"><button class="btn red sm" id="syOff">Remove token</button><button class="btn sec" id="syX">Close</button><button class="btn" id="syOk">Save &amp; Sync</button></div></div>';
     document.body.appendChild(m);
     document.getElementById('syX').onclick=()=>m.classList.remove('on');
+    document.getElementById('syLink').onclick=()=>{
+     if(!tok()){document.getElementById('syErr').textContent='Save the token on this device first.';return}
+     const u=location.origin+location.pathname+'#k='+encodeURIComponent(tok());
+     const done=()=>{document.getElementById('syErr').textContent='';toast('Setup link copied. Open it once on the other device.')};
+     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(u).then(done,()=>prompt('Copy this link:',u));else prompt('Copy this link:',u);
+    };
     document.getElementById('syOff').onclick=()=>{try{localStorage.removeItem(TK);localStorage.removeItem(SK)}catch(e){}m.classList.remove('on');toast('Sync turned off on this device')};
     document.getElementById('syOk').onclick=async()=>{
      const v=document.getElementById('syTk').value.trim();
@@ -583,6 +590,8 @@ $('restoreFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=ne
  }
  setInterval(()=>{if(tok()&&!document.hidden&&typeof view!=='undefined'&&view==='saved')run()},60000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tok())run()});
+ try{const mm=/[#&]k=([^&]+)/.exec(location.hash);
+  if(mm){localStorage.setItem(TK,decodeURIComponent(mm[1]));history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>{toast('Sync connected on this device');run()},600)}}catch(e){}
  if(tok())setTimeout(run,800);
 })();
 
