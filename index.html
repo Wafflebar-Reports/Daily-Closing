@@ -439,6 +439,153 @@ function exportCsv(){
 function backup(){dl('Closing_Backup_'+todayStr()+'.json',JSON.stringify(loadRec()),'application/json')}
 $('restoreFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);const r=Object.assign(loadRec(),d);if(saveRec(r)){toast('Restored');renderSaved()}}catch(x){alert('Invalid backup file.')}};rd.readAsText(f);e.target.value=''};
 
+/* ---------- shared sync (GitHub repo as storage) ---------- */
+(function(){
+ const OWNER='Wafflebar-Reports',REPO='Daily-Closing',BRANCH='main',DIR='data';
+ const TK='closingEntry.gh.token',SK='closingEntry.gh.state',TS='closingEntry.gh.last';
+ const API='https://api.github.com/repos/'+OWNER+'/'+REPO+'/contents/';
+ const tok=()=>{try{return localStorage.getItem(TK)||''}catch(e){return ''}};
+ const gst=()=>{try{return JSON.parse(localStorage.getItem(SK))||{}}catch(e){return {}}};
+ const sst=m=>{try{localStorage.setItem(SK,JSON.stringify(m))}catch(e){}};
+ const b64e=s=>btoa(unescape(encodeURIComponent(s)));
+ const b64d=s=>decodeURIComponent(escape(atob(s.replace(/\s/g,''))));
+ const fname=r=>r.shop.replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'')+'__'+r.date+'.json';
+ let status='',busy=false,again=false,timer=null,notify=false;
+ function setStatus(t){status=t;const e=document.getElementById('syncSt');if(e)e.textContent=t}
+ function stamp(){const d=new Date();return d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}
+ async function gh(path,opt){
+  opt=opt||{};
+  const h={'Accept':'application/vnd.github+json','Authorization':'Bearer '+tok()};
+  if(opt.body)h['Content-Type']='application/json';
+  const r=await fetch(API+path,{method:opt.method||'GET',headers:h,body:opt.body?JSON.stringify(opt.body):undefined,cache:'no-store'});
+  let j=null;try{j=await r.json()}catch(e){}
+  return {status:r.status,json:j};
+ }
+ async function remoteSha(f){const r=await gh(DIR+'/'+f+'?ref='+BRANCH);return r.status===200?r.json.sha:null}
+ async function put(f,rec,sha){
+  const body={message:'Closing '+rec.shop+' '+rec.date,content:b64e(JSON.stringify(rec)),branch:BRANCH};
+  if(sha)body.sha=sha;
+  let r=await gh(DIR+'/'+f,{method:'PUT',body});
+  if(r.status===409||r.status===422){const s=await remoteSha(f);if(s)body.sha=s;else delete body.sha;r=await gh(DIR+'/'+f,{method:'PUT',body})}
+  if(r.status!==200&&r.status!==201)throw new Error(errMsg(r));
+  return r.json.content.sha;
+ }
+ async function del(f,sha){
+  let r=await gh(DIR+'/'+f,{method:'DELETE',body:{message:'Delete '+f,sha,branch:BRANCH}});
+  if(r.status===409||r.status===422){const s=await remoteSha(f);if(!s)return;r=await gh(DIR+'/'+f,{method:'DELETE',body:{message:'Delete '+f,sha:s,branch:BRANCH}})}
+  if(r.status!==200&&r.status!==404)throw new Error(errMsg(r));
+ }
+ function errMsg(r){if(r.status===401)return 'Token is invalid or expired';if(r.status===403)return 'Token has no permission (or rate limit)';if(r.status===404)return 'Repository not found for this token';return 'GitHub error '+r.status}
+ async function pull(){
+  const L=await gh(DIR+'?ref='+BRANCH);
+  let files=[];
+  if(L.status===404)files=[];else if(L.status===200)files=L.json.filter(x=>/\.json$/.test(x.name));else throw new Error(errMsg(L));
+  const st=gst(),rec=loadRec();let changed=false;
+  const byF={};Object.keys(st).forEach(id=>byF[st[id].f]=id);
+  const remoteNames=new Set(files.map(x=>x.name));
+  for(const f of files){
+   const id=byF[f.name];
+   if(id&&st[id].sha===f.sha)continue;
+   const g=await gh(DIR+'/'+f.name+'?ref='+BRANCH);
+   if(g.status!==200)continue;
+   let rr;try{rr=JSON.parse(b64d(g.json.content))}catch(e){continue}
+   if(!rr||!rr.id||!rr.items)continue;
+   const loc=rec[rr.id];
+   const locUnsynced=loc&&(!st[rr.id]||st[rr.id].u!==loc.updatedAt);
+   if(locUnsynced&&String(loc.updatedAt)>String(rr.updatedAt)){st[rr.id]=st[rr.id]||{};st[rr.id].f=f.name;st[rr.id].sha=g.json.sha;continue}
+   rec[rr.id]=rr;st[rr.id]={u:rr.updatedAt,sha:g.json.sha,f:f.name};changed=true;
+  }
+  Object.keys(st).forEach(id=>{
+   if(!remoteNames.has(st[id].f)){
+    if(rec[id]&&rec[id].updatedAt===st[id].u){delete rec[id];changed=true}
+    if(!rec[id]||rec[id].updatedAt===st[id].u)delete st[id];
+   }
+  });
+  sst(st);
+  if(changed){rawSave(rec)}
+  return changed;
+ }
+ async function push(){
+  const st=gst(),rec=loadRec();
+  for(const id of Object.keys(rec)){
+   const r=rec[id];
+   if(st[id]&&st[id].u===r.updatedAt)continue;
+   const f=st[id]?st[id].f:fname(r);
+   const sha=await put(f,r,st[id]&&st[id].sha);
+   st[id]={u:r.updatedAt,sha,f};sst(st);
+  }
+  for(const id of Object.keys(st)){
+   if(rec[id])continue;
+   await del(st[id].f,st[id].sha);
+   delete st[id];sst(st);
+  }
+ }
+ async function run(){
+  if(!tok()){setStatus('Sync is not set up on this device');if(notify){notify=false;setTimeout(()=>toast('Saved on this device only - sync is not set up'),2700)}return}
+  if(busy){again=true;return}
+  busy=true;setStatus('Syncing...');
+  try{
+   const ch=await pull();await push();
+   try{localStorage.setItem(TS,Date.now())}catch(e){}
+   setStatus('Synced at '+stamp());
+   if(notify){notify=false;setTimeout(()=>toast('Saved and synced to office \u2713'),2700)}
+   if(ch&&typeof view!=='undefined'&&(view==='saved'||view==='index')){const sc=window.scrollY;(view==='saved'?renderSaved:renderIndex)();window.scrollTo(0,sc)}
+  }catch(e){setStatus('Sync problem: '+(e&&e.message||e)+' (data is safe on this device)');if(notify){notify=false;setTimeout(()=>toast('Saved here but NOT synced: '+(e&&e.message||e)),2700)}}
+  busy=false;
+  if(again){again=false;setTimeout(run,300)}
+ }
+ window.syncNow=run;
+ function soon(){clearTimeout(timer);notify=true;timer=setTimeout(run,50)}
+ const rawSave=saveRec;
+ saveRec=function(r){const ok=rawSave(r);if(ok)soon();return ok};
+ const _rs=renderSaved;
+ renderSaved=function(){
+  _rs();
+  const row=document.querySelector('#app .row');
+  if(row){
+   const b=document.createElement('button');b.className='btn sm';b.textContent='Sync now';b.onclick=run;
+   const sp=document.createElement('span');sp.id='syncSt';sp.className='muted';sp.style.cssText='font-size:12px;width:100%';sp.textContent=status||(tok()?'':'Sync is not set up on this device');
+   row.appendChild(b);row.insertAdjacentElement('afterend',sp);
+  }
+ };
+ const _ri=renderIndex;
+ renderIndex=function(){
+  _ri();
+  const b=document.getElementById('bSetup');
+  if(b){const n=document.createElement('button');n.className='btn sec sm';n.id='bSync';n.textContent='☁ Sync setup';n.onclick=openSync;b.insertAdjacentElement('afterend',n)}
+ };
+ function openSync(){
+  (()=>{
+   let m=document.getElementById('syncModal');
+   if(!m){
+    m=document.createElement('div');m.className='modal';m.id='syncModal';
+    m.innerHTML='<div class="box"><h3 style="margin-top:0">Sync setup</h3>'+
+     '<p class="muted">Closings saved on this device are shared through the <b>'+OWNER+'/'+REPO+'</b> repository, so every device sees the same saved closings. Paste the GitHub access token once on each device.</p>'+
+     '<div class="row"><label style="width:100%">GitHub token<br><input type="password" id="syTk" style="width:100%" autocomplete="off"></label></div>'+
+     '<div class="err" id="syErr"></div>'+
+     '<div class="row" style="justify-content:flex-end"><button class="btn red sm" id="syOff">Remove token</button><button class="btn sec" id="syX">Close</button><button class="btn" id="syOk">Save &amp; Sync</button></div></div>';
+    document.body.appendChild(m);
+    document.getElementById('syX').onclick=()=>m.classList.remove('on');
+    document.getElementById('syOff').onclick=()=>{try{localStorage.removeItem(TK);localStorage.removeItem(SK)}catch(e){}m.classList.remove('on');toast('Sync turned off on this device')};
+    document.getElementById('syOk').onclick=async()=>{
+     const v=document.getElementById('syTk').value.trim();
+     if(!v){document.getElementById('syErr').textContent='Paste the token first.';return}
+     try{localStorage.setItem(TK,v)}catch(e){}
+     document.getElementById('syErr').textContent='Checking...';
+     const t=await gh(DIR+'?ref='+BRANCH);
+     if(t.status===200||t.status===404){document.getElementById('syErr').textContent='';m.classList.remove('on');toast('Sync connected');run()}
+     else{try{localStorage.removeItem(TK)}catch(e){}document.getElementById('syErr').textContent=errMsg(t)}
+    };
+   }
+   document.getElementById('syTk').value='';document.getElementById('syErr').textContent='';
+   m.classList.add('on');
+  })();
+ }
+ setInterval(()=>{if(tok()&&!document.hidden&&typeof view!=='undefined'&&view==='saved')run()},60000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tok())run()});
+ if(tok())setTimeout(run,800);
+})();
+
 go('index');
 </script>
 </body>
